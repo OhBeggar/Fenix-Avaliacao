@@ -26,6 +26,7 @@ function registerWebauthnRoutes(app, deps) {
         setTeacherCookie,
         isSecureRequest,
         isAdminAuthenticated,
+        getAdminPayload,
         setAdminCookie,
     } = deps;
 
@@ -150,8 +151,15 @@ function registerWebauthnRoutes(app, deps) {
         return res.status(401).json({ ok: false, message: 'Faça login como administrador para continuar.' });
     }
 
-    // Cadastro/gerenciamento: só com o admin já logado (senha) + CSRF ligado à sessão
-    app.post('/admin/webauthn/register/options', manageLimiter, requireAdminJson, requireCsrf, async (req, res) => {
+    function requirePermanentAdmin(req, res, next) {
+        if (getAdminPayload(req)?.adminAuthMode === 'emergency') {
+            return res.status(403).json({ ok: false, message: 'Entre com a senha ou uma biometria já cadastrada para gerenciar aparelhos.' });
+        }
+        return next();
+    }
+
+    // Alterações de credenciais exigem uma sessão administrativa normal e CSRF.
+    app.post('/admin/webauthn/register/options', manageLimiter, requireAdminJson, requirePermanentAdmin, requireCsrf, async (req, res) => {
         try {
             return res.json({ ok: true, options: await webauthnService.beginAdminRegistration() });
         } catch (error) {
@@ -159,7 +167,7 @@ function registerWebauthnRoutes(app, deps) {
         }
     });
 
-    app.post('/admin/webauthn/register/verify', manageLimiter, requireAdminJson, requireCsrf, async (req, res) => {
+    app.post('/admin/webauthn/register/verify', manageLimiter, requireAdminJson, requirePermanentAdmin, requireCsrf, async (req, res) => {
         try {
             const credentials = await webauthnService.completeAdminRegistration(
                 req.body && req.body.credential,
@@ -179,7 +187,7 @@ function registerWebauthnRoutes(app, deps) {
         });
     });
 
-    app.post('/admin/webauthn/credentials/:id/delete', manageLimiter, requireAdminJson, requireCsrf, (req, res) => {
+    app.post('/admin/webauthn/credentials/:id/delete', manageLimiter, requireAdminJson, requirePermanentAdmin, requireCsrf, (req, res) => {
         if (!webauthnService.deleteAdminCredential(req.params.id)) {
             return res.status(404).json({ ok: false, message: 'Aparelho não encontrado.' });
         }

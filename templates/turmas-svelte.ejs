@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Turmas | Fênix Dança</title>
+  <script>
+    try { if (localStorage.getItem('fenix-theme') === 'dark' || (!localStorage.getItem('fenix-theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/home.css?v=8">
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=4">
+  <link rel="stylesheet" href="/turmas.css?v=wordmark-motion">
+  <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/avatar.css?v=3">
+  <link rel="stylesheet" href="/app-svelte/style.css?v=audicoes">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="turmas-portal cinematic-backdrop">
+  <div id="turmas-app"></div>
+  <%- include('partials/cinematic-wordmark', { positionClass: 'turmas-backdrop-signature' }) %>
+  <script id="turmas-data" type="application/json"><%- safeJson({
+    evaluatorName, evaluatorId, photoVersion: typeof photoVersion !== 'undefined' ? photoVersion : null,
+    hasEmail: typeof hasEmail !== 'undefined' ? hasEmail : true,
+    needsEmailPrompt: typeof needsEmailPrompt !== 'undefined' ? needsEmailPrompt : false,
+    csrfToken, turmas: turmas || [], activeEvaluationTurmas: activeEvaluationTurmas || [],
+    webauthn: typeof webauthn !== 'undefined' ? webauthn : { enabled: false }, message: message || null,
+  }) %></script>
+  <script src="/transitions.js?v=2"></script>
+  <script src="/toast.js?v=2"></script>
+  <script src="/back.js?v=2"></script>
+  <script type="module" src="/app-svelte/turmas.js?v=ordem-turmas"></script>
+</body>
+</html>

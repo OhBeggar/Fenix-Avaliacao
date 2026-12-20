@@ -15,17 +15,22 @@
       } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="/home.css">
-    <link rel="stylesheet" href="/turmas.css">
-    <link rel="stylesheet" href="/adm.css?v=11">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/home.css?v=8">
+    <link rel="stylesheet" href="/turmas.css?v=1">
+    <link rel="stylesheet" href="/adm.css?v=14">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <link rel="stylesheet" href="/room-attendance.css?v=1">
+  <%- include('partials/scrollbars') %>
 </head>
 <body class="admin-body">
     <main class="admin-shell">
         <header class="admin-header">
             <div style="display:flex; gap:16px; align-items:center;">
-                <img src="/images/fenix-app.png?v=2" alt="Icon" style="height: 40px; width: auto;">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Icon" style="height: 40px; width: auto;">
                 <div>
                     <span class="eyebrow">Sala da Turma</span>
                     <h1><%= turma.name %></h1>
@@ -35,10 +40,10 @@
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:12px;">
-                <a href="/turmas/<%= encodeURIComponent(evaluatorName) %>" class="ghost-link nav-action back">Voltar</a>
+                <a href="/turmas/<%= encodeURIComponent(evaluatorName) %>" class="ghost-link nav-action back fenix-back">Voltar</a>
                 <form action="/teacher/logout" method="POST" style="margin:0;">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button type="submit" class="ghost-link" style="padding:8px 16px;">Sair</button>
+                    <button type="submit" class="ghost-link fenix-logout"><span>Sair</span></button>
                 </form>
             </div>
         </header>
@@ -49,19 +54,28 @@
             <small style="display:block; margin-top:6px; color:var(--muted);">Volte à seleção de turmas e informe o PIN compartilhado pelo admin.</small>
         </div>
 
-        <% if (message) { %>
+        <% if (message && (typeof messageType === 'undefined' || messageType !== 'success')) { %>
             <div class="message error"><%= message %></div>
         <% } %>
 
-        <details class="panel admin-accordion" open>
+        <details class="panel admin-accordion room-attendance" open>
             <summary class="accordion-summary">
                 <div>
-                    <h2>Presença da Turma</h2>
-                    <p class="panel-copy">Informe o total de aulas do período e quantas aulas cada aluno compareceu. Mínimo de 80% de presença para seguir para a audição.</p>
+                    <h2>Presença da turma</h2>
+                    <p class="panel-copy">São necessários 80% de presença para participar da audição.</p>
                 </div>
-                <span class="accordion-indicator">Expandir</span>
+                <span class="room-attendance-toggle" aria-hidden="true"></span>
             </summary>
-            <div class="accordion-content">
+            <div class="accordion-content room-attendance-content">
+            <% if (candidates.length) { %>
+                <div class="room-attendance-tools">
+                    <label>Buscar aluno<input type="search" placeholder="Digite o nome" data-attendance-search></label>
+                    <p data-attendance-count role="status"><%= candidates.length %> <%= candidates.length === 1 ? 'aluno' : 'alunos' %></p>
+                </div>
+                <p class="room-attendance-empty" data-attendance-empty hidden>Nenhum aluno corresponde à busca.</p>
+            <% } else { %>
+                <p class="room-attendance-empty">Esta turma ainda não tem alunos vinculados.</p>
+            <% } %>
 
             <% if (canManageAttendance) { %>
                 <form action="/turmas/<%= encodeURIComponent(evaluatorName) %>/<%= turma.id %>/aulas" method="POST" style="margin-top:16px;">
@@ -70,7 +84,8 @@
                         <input type="text" inputmode="numeric" maxlength="4" name="total_aulas" value="<%= turma.total_aulas || 0 %>">
                     </label>
 
-                    <div class="attendance-table-wrap">
+                    <% if (candidates.length) { %>
+                    <div class="attendance-table-wrap" data-attendance-list>
                         <table class="attendance-table">
                             <thead>
                                 <tr>
@@ -83,12 +98,12 @@
                                 <% candidates.forEach(c => {
                                     const summary = attendanceSummary[c.id];
                                     const percentage = summary && typeof summary.percentage === 'number' ? summary.percentage : null;
-                                    const statusClass = percentage === null ? 'pending' : (percentage >= 80 ? 'present' : 'absent');
+                                    const statusClass = percentage === null || (summary.source === 'manual' && percentage === 0) ? 'neutral' : (percentage >= 80 ? 'present' : 'absent');
                                 %>
-                                    <tr>
-                                        <td><strong><%= c.name %></strong></td>
+                                    <tr data-attendance-name="<%= c.name %>">
+                                        <th scope="row"><strong><%= c.name %></strong><% if (c.status) { %><small class="room-student-role"><%= c.status %></small><% } %></th>
                                         <td>
-                                            <input type="text" inputmode="numeric" maxlength="4" name="aulas_<%= c.id %>" value="<%= c.aulas_presentes || 0 %>">
+                                            <input type="text" inputmode="numeric" maxlength="4" aria-label="Aulas presentes de <%= c.name %>" name="aulas_<%= c.id %>" value="<%= c.aulas_presentes || 0 %>">
                                         </td>
                                         <td><span class="status-chip <%= statusClass %>"><%= summary ? summary.label : '0%' %></span></td>
                                     </tr>
@@ -96,29 +111,28 @@
                             </tbody>
                         </table>
                     </div>
+                    <% } %>
                     <button type="submit" style="margin-top:16px;">Salvar presença</button>
                 </form>
-            <% } else { %>
-                <div class="presence-grid">
-                    <% candidates.forEach(c => { const summary = attendanceSummary[c.id]; %>
-                        <article class="presence-card">
+            <% } else if (candidates.length) { %>
+                <ul class="room-student-list" aria-label="Alunos da turma" data-attendance-list>
+                    <% candidates.forEach(c => {
+                        const summary = attendanceSummary[c.id];
+                        const percentage = summary?.percentage;
+                        const statusClass = percentage == null || (summary.source === 'manual' && percentage === 0) ? 'neutral' : (percentage >= 80 ? 'present' : 'absent');
+                    %>
+                        <li class="room-student" data-attendance-name="<%= c.name %>">
                             <div>
                                 <strong><%= c.name %></strong>
-                                <span><%= c.status %></span>
+                                <% if (c.status) { %><small class="room-student-role"><%= c.status %></small><% } %>
                             </div>
-                            <div class="presence-score <%= summary && summary.percentage >= 80 ? 'ok' : 'risk' %>">
-                                <%= summary ? summary.label : c.presence %>
+                            <div class="room-student-presence">
+                                <span class="status-chip <%= statusClass %>"><%= summary?.label || c.presence || '0%' %></span>
+                                <small><%= summary?.source === 'attendance' ? `${summary.present} de ${summary.total} aulas` : (percentage ? 'Percentual informado' : 'Sem total de aulas') %></small>
                             </div>
-                            <small>
-                                <% if (summary && summary.source === 'attendance') { %>
-                                    <%= summary.present %> de <%= summary.total %> aula(s)
-                                <% } else { %>
-                                    Fallback manual
-                                <% } %>
-                            </small>
-                        </article>
+                        </li>
                     <% }) %>
-                </div>
+                </ul>
             <% } %>
             </div>
         </details>
@@ -200,6 +214,17 @@
 
     <script src="/transitions.js"></script>
     <script src="/toast.js"></script>
+    <% if (message && typeof messageType !== 'undefined' && messageType === 'success') { %>
+        <div id="room-success-notice" data-message="<%= message %>" hidden></div>
+        <script>
+            const roomNotice = document.getElementById('room-success-notice');
+            window.showToast?.(roomNotice.dataset.message, 'success');
+            const roomUrl = new URL(location.href);
+            roomUrl.searchParams.delete('type');
+            roomUrl.searchParams.delete('message');
+            history.replaceState(history.state, '', roomUrl);
+        </script>
+    <% } %>
     <script>
         document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
             if (form.querySelector('input[name="_csrf"]')) return;
@@ -210,7 +235,11 @@
             form.prepend(input);
         });
     </script>
-    <script src="/theme.js"></script>
-    <script src="/back.js"></script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
+    <script type="module">
+        import { mountAttendanceSearch } from '/room-attendance.mjs?v=1';
+        mountAttendanceSearch(document.querySelector('.room-attendance-content'));
+    </script>
 </body>
 </html>

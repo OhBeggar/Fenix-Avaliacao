@@ -1,0 +1,110 @@
+<% const eventArchive = typeof archive === "undefined" ? null : archive; %>
+<% const ballForecast = typeof forecast === 'undefined' ? null : forecast; %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <%- include("partials/public-seo", { title: (eventArchive ? 'Arquivo de eventos' : 'Agenda de eventos') + ' | Centro de Danças Fênix', description: eventArchive ? 'Consulte os bailes e eventos anteriores do Centro de Danças Fênix em Rio Branco.' : 'Confira os próximos bailes e eventos do Centro de Danças Fênix em Rio Branco.', seo: publicSeo(eventArchive ? '/eventos/arquivo/' : '/eventos/') }) %>
+  <title><%= eventArchive ? 'Arquivo de eventos' : 'Agenda de eventos' %> | Centro de Danças Fênix</title>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=20">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/agenda-eventos.css?v=tema-padrao">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="public-foldable">
+  <%- include('partials/public-event-header', { skipLabel: 'Ir para a agenda', navHref: '/#eventos', navLabel: 'Início' }) %>
+  <main class="event-agenda" id="conteudo">
+    <header class="event-agenda-title">
+      <div>
+        <p class="eyebrow">Rio Branco · Acre</p>
+        <h1><% if (eventArchive) { %>Arquivo de <em>eventos.</em><% } else { %>Agenda de <em>eventos.</em><% } %></h1>
+      </div>
+      <nav class="event-list-nav" aria-label="Agenda e arquivo">
+        <a href="/eventos/"<% if (!eventArchive) { %> aria-current="page"<% } %>>Próximos eventos</a>
+        <a href="/eventos/arquivo/"<% if (eventArchive) { %> aria-current="page"<% } %>>Arquivo</a>
+      </nav>
+    </header>
+
+    <% const pageHref = page => {
+      const params = new URLSearchParams();
+      if (eventArchive.year) params.set('ano', eventArchive.year);
+      if (page > 1) params.set('pagina', String(page));
+      return `/eventos/arquivo/${params.size ? '?' + params : ''}`;
+    }; %>
+    <% if (eventArchive && eventArchive.years.length) { %>
+      <form class="event-archive-filter" action="/eventos/arquivo/" method="get">
+        <label for="event-year">Ano</label>
+        <select id="event-year" name="ano">
+          <option value="">Todos os anos</option>
+          <% for (const year of eventArchive.years) { %>
+            <option value="<%= year %>"<% if (eventArchive.year === year) { %> selected<% } %>><%= year %></option>
+          <% } %>
+        </select>
+        <button type="submit">Filtrar</button>
+      </form>
+    <% } %>
+
+    <% if (events.length) { %>
+      <ul class="event-agenda-list" aria-label="<%= eventArchive ? 'Eventos anteriores' : 'Próximos eventos' %>">
+        <% for (const event of events) { %>
+          <li>
+            <article id="evento-<%= event.id %>" class="agenda-event<%= event.hasPoster ? ' has-poster' : '' %>">
+              <div class="agenda-event-copy">
+                <p class="agenda-event-when">
+                  <time datetime="<%= event.start %>"><%= event.dateLabel %><% if (eventArchive) { %> de <%= event.date.slice(0, 4) %><% } %> · <%= event.time.replace(':00', 'h') %></time>
+                </p>
+                <h2><%= event.title %></h2>
+                <p class="agenda-venue"><%= event.venue %></p>
+                <% if (event.recruitment) { %><p class="agenda-event-status"><%= event.kicker %></p><% } %>
+                <% if (event.note) { %><p class="agenda-event-note"><%= event.note %></p><% } %>
+                <% if (event.price) { %><p class="agenda-price"><strong>Entrada</strong> <%= event.price %></p><% } %>
+                <% if (event.recruitment) { %>
+                  <a class="agenda-event-link text-link" href="<%= event.href %>" aria-label="<%= event.action %> para <%= event.title %>"><%= event.action %> <span aria-hidden="true">→</span></a>
+                <% } else { %>
+                  <a class="agenda-event-link text-link" href="/eventos/<%= event.id %>" aria-label="Ver detalhes de <%= event.title %>">Ver detalhes <span aria-hidden="true">→</span></a>
+                <% } %>
+              </div>
+              <% if (event.hasPoster) { %>
+                <img class="agenda-event-poster" src="/api/site-eventos/<%= event.id %>/cartaz?v=<%= event.revision %>" alt="Cartaz de <%= event.title %>" loading="lazy" decoding="async">
+              <% } %>
+            </article>
+          </li>
+        <% } %>
+      </ul>
+    <% } else if (ballForecast) { %>
+      <article class="agenda-event agenda-forecast" aria-labelledby="agenda-forecast-title">
+        <div class="agenda-event-copy">
+          <p class="agenda-event-when"><%= ballForecast.status %></p>
+          <h2 id="agenda-forecast-title"><%= ballForecast.title %></h2>
+          <p class="agenda-venue"><%= ballForecast.description %></p>
+          <a class="agenda-event-link text-link" href="<%= socialProfiles.find(profile => profile.id === 'instagram').href %>" target="_blank" rel="noopener">Acompanhar no Instagram <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="agenda-forecast-date">
+          <span>Data prevista</span>
+          <time datetime="<%= ballForecast.date %>"><%= ballForecast.dateLabel %></time>
+        </div>
+      </article>
+    <% } else { %>
+      <div class="agenda-empty">
+        <h2><%= eventArchive ? 'Nenhum evento publicado nesse período.' : 'Nenhum evento confirmado no momento.' %></h2>
+        <% if (!eventArchive) { %>
+          <a class="agenda-event-link text-link" href="<%= socialProfiles.find(profile => profile.id === 'instagram').href %>" target="_blank" rel="noopener">Acompanhar no Instagram <span aria-hidden="true">↗</span></a>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (eventArchive && eventArchive.totalPages > 1) { %>
+      <nav class="event-archive-pages" aria-label="Páginas do arquivo">
+        <% if (eventArchive.page > 1) { %><a href="<%= pageHref(eventArchive.page - 1) %>">← Anterior</a><% } %>
+        <span>Página <%= eventArchive.page %> de <%= eventArchive.totalPages %></span>
+        <% if (eventArchive.page < eventArchive.totalPages) { %><a href="<%= pageHref(eventArchive.page + 1) %>">Próxima →</a><% } %>
+      </nav>
+    <% } %>
+  </main>
+</body>
+</html>

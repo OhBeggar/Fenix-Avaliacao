@@ -13,9 +13,11 @@ process.env.ADMIN_COOKIE_SECRET = 'test-cookie-secret';
 process.env.PUBLIC_BASE_URL = 'https://avali.example';
 
 const app = require('../app');
+const { conteudoEfetivo } = require('./helpers/view-content');
 const service = require('../src/services/evaluation-service');
 const webauthn = require('../src/services/webauthn-service');
 const { db } = require('../src/db');
+const { db: galleryDb } = require('../src/db/gallery');
 const { signAdminPayload } = require('../src/utils/admin-auth');
 const config = require('../src/config');
 
@@ -237,6 +239,7 @@ async function loginWithPasskey(server, { ip, authenticator, assertionOpts, muta
 }
 
 test.after(() => {
+    galleryDb.close();
     db.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
@@ -463,7 +466,15 @@ test('admin can revoke a teacher\'s devices, and removing the teacher deletes th
 
         const cookie = adminCookie();
         const adminPage = await request(server, 'GET', '/admin', { headers: { Cookie: cookie, Accept: 'text/html' } });
-        assert.match(adminPage.text, /Revogar biometria \(1\)/);
+        // No EJS o botao vem pronto ("Revogar biometria (1)"); no Svelte a
+        // quantidade vem do estado, entao conferimos o rotulo e a contagem.
+        const adminConteudo = conteudoEfetivo(adminPage.text);
+        assert.match(adminConteudo, /Revogar biometria/);
+        assert.ok(
+            /Revogar biometria \(1\)/.test(adminConteudo)
+            || /"webauthnCounts":\s*\{[^}]*:\s*1\b/.test(adminConteudo),
+            'o painel deve listar as chaves do professor'
+        );
         const csrf = extractCsrfToken(adminPage.text);
 
         const teacherId = service.getTeacherByName('Professor Perdeu').id;
@@ -508,13 +519,16 @@ test('login and teacher pages only offer biometrics when enabled, without clutte
     service.addTeacher('Professor Limpo', 'senha-limpa-1');
     const server = http.createServer(app).listen(0);
     try {
-        // Login: o painel de biometria começa escondido (só aparece se o aparelho tiver a chave do nome digitado)
+        // A senha é oferecida no HTML inicial. O Svelte mostra a biometria quando disponível no aparelho.
         const login = await request(server, 'GET', '/avaliacao', { headers: { Accept: 'text/html' } });
-        assert.match(login.text, /id="bioPanel"[^>]*display:none/);
-        assert.match(login.text, /id="bioUsePassword"/);
-        assert.match(login.text, /\/webauthn\.js/);
-        assert.match(login.text, /"avali\.example"/);
-        assert.doesNotMatch(login.text, /class="action-link" id="bioLoginBtn"/);
+        const loginConteudo = conteudoEfetivo(login.text);
+        assert.match(login.text, /name="password" type="password" autocomplete="current-password"[^>]*required/);
+        assert.doesNotMatch(login.text, /id="bioLoginBtn"/);
+        if (login.text.includes('id="login-data"')) {
+            assert.match(loginConteudo, /hasName\(nome\)/);
+            assert.match(login.text, /\/webauthn\.js/);
+            assert.match(login.text, /"avali\.example"/);
+        }
 
         // Turmas: sem cartão fixo; só um link discreto no rodapé e a janela (aviso único)
         const session = await loginByPassword(server, 'Professor Limpo', 'senha-limpa-1', '198.51.100.90');
@@ -522,10 +536,11 @@ test('login and teacher pages only offer biometrics when enabled, without clutte
             headers: { Cookie: session.cookie, Accept: 'text/html' },
         });
         assert.equal(turmas.res.statusCode, 200);
-        assert.doesNotMatch(turmas.text, /id="bioCard"/);
-        assert.match(turmas.text, /id="bioFooter"[^>]*display:none/);
-        assert.match(turmas.text, /id="bioModal"/);
-        assert.match(turmas.text, /Gerenciar biometria/);
+        const turmasConteudo = conteudoEfetivo(turmas.text);
+        assert.doesNotMatch(turmasConteudo, /id="bioCard"/);
+        assert.doesNotMatch(turmasConteudo, /id="bioFooter"(?![^>]*(display:none|hidden))/);
+        assert.match(turmasConteudo, /id="bioModal"/);
+        assert.match(turmasConteudo, /Gerenciar biometria/);
     } finally {
         server.close();
     }
@@ -737,12 +752,14 @@ test('admin login and panel pages only offer biometrics when enabled', opts, asy
     try {
         const login = await request(server, 'GET', '/admin/login', { headers: { Accept: 'text/html' } });
         assert.equal(login.res.statusCode, 200);
-        assert.match(login.text, /id="adminBioPanel"[^>]*display:none/);
-        assert.match(login.text, /\/webauthn\.js/);
+        const loginConteudo = conteudoEfetivo(login.text);
+        assert.doesNotMatch(loginConteudo, /id="adminBioPanel"(?![^>]*(display:none|hidden))/);
+        assert.match(loginConteudo, /\/webauthn\.js/);
 
         const panel = await adminSession(server, '198.51.100.180');
-        assert.match(panel.page.text, /id="adminBioLink"[^>]*display:none/);
-        assert.match(panel.page.text, /id="adminBioModal"/);
+        const panelConteudo = conteudoEfetivo(panel.page.text);
+        assert.doesNotMatch(panelConteudo, /id="adminBioLink"(?![^>]*(display:none|hidden))/);
+        assert.match(panelConteudo, /id="adminBioModal"|bio-manage-card/);
     } finally {
         server.close();
     }

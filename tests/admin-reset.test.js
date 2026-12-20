@@ -14,6 +14,7 @@ process.env.ADMIN_COOKIE_SECRET = 'test-admin-cookie-secret-which-is-long-enough
 process.env.ADMIN_EMAIL = 'admin@example.test';
 
 const app = require('../app');
+const { conteudoEfetivo } = require('./helpers/view-content');
 const service = require('../src/services/evaluation-service');
 const { db } = require('../src/db');
 const { ADMIN_COOKIE_NAME, setAdminCookie } = require('../src/utils/admin-auth');
@@ -51,7 +52,8 @@ function request(server, pathname, { method = 'GET', headers = {}, body = '' } =
 }
 
 function csrfFrom(html) {
-  const match = html.match(/name="_csrf" value="([^"]+)"/);
+  const match = html.match(/"csrfToken":\s*"([^"]+)"/)
+  || html.match(/name="_csrf" value="([^"]+)"/);
   assert.ok(match, 'expected a CSRF token in rendered form');
   return match[1];
 }
@@ -85,7 +87,7 @@ test('admin reset code is generic, expires, is single-use, and creates a six-hou
       body: formBody({ _csrf: forgotToken, email: 'wrong@example.test' }),
     });
     assert.equal(forgotResponse.status, 200);
-    assert.match(forgotResponse.text, /Se o e-mail estiver cadastrado, enviaremos um código válido por 30 minutos\./);
+    assert.match(conteudoEfetivo(forgotResponse.text), /Se o e-mail estiver cadastrado, enviaremos um código válido por 30 minutos\./);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM admin_reset_tokens').get().count, 0);
 
     const expiredRequest = await service.requestAdminResetCode('ADMIN@example.test', async ({ codigo }) => { genericCode = codigo; });
@@ -114,7 +116,7 @@ test('admin reset code is generic, expires, is single-use, and creates a six-hou
 
     const dashboard = await request(server, '/admin', { headers: { Cookie: cookie } });
     assert.equal(dashboard.status, 200);
-    assert.match(dashboard.text, /Sessão de emergência/);
+    assert.match(conteudoEfetivo(dashboard.text), /Sessão de emergência/);
 
     const replayPage = await request(server, '/admin/emergency-login');
     const replayToken = csrfFrom(replayPage.text);
@@ -123,7 +125,7 @@ test('admin reset code is generic, expires, is single-use, and creates a six-hou
       body: formBody({ _csrf: replayToken, email: 'admin@example.test', code: sentCode }),
     });
     assert.equal(replay.status, 401);
-    assert.match(replay.text, /inválido ou expirado/);
+    assert.match(conteudoEfetivo(replay.text), /inválido ou expirado/);
 
     const logoutPage = await request(server, '/admin', { headers: { Cookie: cookie } });
     const logoutToken = csrfFrom(logoutPage.text);

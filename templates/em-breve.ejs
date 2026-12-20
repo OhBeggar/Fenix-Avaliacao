@@ -3,236 +3,153 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Em breve | Fênix Dança de Salão</title>
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
+    <meta name="robots" content="noindex, follow">
+    <title>Em breve — Centro de Danças Fênix</title>
+    <meta name="description" content="Novas funções do sistema de avaliação do Centro de Danças Fênix.">
+    <meta name="theme-color" content="#120C0C">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/fenix.css?v=1">
     <style>
-        :root {
-            --ink: #231313;
-            --muted: #6f5b56;
-            --paper: #fff8f4;
-            --line: rgba(102, 42, 42, 0.16);
-            --red: #b9272f;
-            --red-dark: #7f1721;
-            --teal: #0d9488;
-            --gold: #f59e0b;
-        }
-
-        * { box-sizing: border-box; }
-
-        html { min-height: 100%; }
-
-        body {
+        /* ---------------------------------------------------------------
+           Página "Em breve" — mesma direção visual da landing.
+           --------------------------------------------------------------- */
+        body.breve {
             min-height: 100vh;
-            margin: 0;
             display: flex;
             flex-direction: column;
-            color: var(--ink);
             background:
-                linear-gradient(rgba(185, 39, 47, 0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(185, 39, 47, 0.045) 1px, transparent 1px),
-                linear-gradient(135deg, #f2dfd4, #fff8f4 55%, #e2f1ed);
-            background-size: 32px 32px, 32px 32px, auto;
-            font-family: "Segoe UI", system-ui, sans-serif;
+                radial-gradient(110% 80% at 50% -18%, rgba(250, 145, 157, .20) 0%, rgba(250, 145, 157, .05) 42%, transparent 68%),
+                radial-gradient(70% 55% at 88% 22%, rgba(216, 166, 121, .14) 0%, transparent 62%),
+                linear-gradient(180deg, #120C0C 0%, #1D1214 48%, #120C0C 100%);
         }
-
-        .topbar,
-        .footer {
-            width: min(960px, calc(100% - 32px));
-            margin: 0 auto;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            padding: 24px 0 0;
-        }
-
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--ink);
-            font-weight: 800;
-            text-decoration: none;
-        }
-
-        .brand img { width: 42px; height: 42px; object-fit: contain; }
-
-        .back-link,
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 44px;
-            padding: 0 20px;
-            border-radius: 8px;
-            font-weight: 800;
-            text-decoration: none;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-        }
-
-        .back-link,
-        .btn-secondary {
-            color: var(--ink);
-            background: rgba(255, 255, 255, 0.76);
-            border: 1px solid var(--line);
-        }
-
-        .back-link:hover,
-        .btn-secondary:hover,
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px rgba(65, 31, 31, 0.12);
-        }
-
-        main {
+        .breve-main {
             flex: 1;
             display: grid;
             place-items: center;
-            padding: 36px 16px 48px;
+            padding: 9rem 0 5rem;
         }
-
-        .construction-card {
-            width: min(960px, 100%);
+        .breve-card {
             position: relative;
-            overflow: hidden;
-            padding: 48px 36px 40px;
+            width: min(100% - 3rem, 880px);
+            padding: 4rem 3.4rem 3.4rem;
             text-align: center;
-            background: rgba(255, 255, 255, 0.88);
+            background: linear-gradient(140deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
             border: 1px solid var(--line);
-            border-radius: 16px;
-            box-shadow: 0 24px 70px rgba(65, 31, 31, 0.14);
+            overflow: hidden;
         }
-
-        .construction-card::before,
-        .footer::before {
+        .breve-card::before {
             content: "";
             position: absolute;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            background: linear-gradient(90deg, var(--teal), var(--gold), var(--red));
+            inset: 0 0 auto 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--rose), var(--coral), var(--gold));
         }
-
-        .construction-card::before { top: 0; }
-
-        .badge {
-            display: inline-block;
-            margin-bottom: 16px;
-            padding: 7px 14px;
-            border-radius: 999px;
-            color: var(--red-dark);
-            background: rgba(185, 39, 47, 0.1);
-            font-size: 0.76rem;
-            font-weight: 900;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
+        .breve-card .kicker { margin-bottom: 1.4rem; }
+        .breve-card h1 {
+            font-size: clamp(3rem, 8vw, 5.2rem);
+            margin-bottom: 1.2rem;
         }
-
-        h1 {
-            margin: 0 0 12px;
-            font-size: clamp(2.5rem, 6vw, 4.2rem);
-            line-height: 1.05;
+        .breve-card h1 em {
+            font-family: var(--font-script);
+            font-style: normal;
+            background: linear-gradient(100deg, var(--rose) 0%, var(--coral) 50%, var(--gold-soft) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
         }
-
-        .subheading {
-            margin: 0 auto 24px;
-            color: var(--muted);
-            font-size: 1.12rem;
-            font-weight: 700;
+        .breve-card .section-lead { margin-inline: auto; }
+        .breve-art {
+            margin: 2.8rem auto 2.4rem;
+            max-width: 430px;
         }
-
-        .main-image {
-            position: relative;
-            width: min(540px, 100%);
-            margin: 0 auto 28px;
-        }
-
-        .main-image svg {
-            display: block;
-            width: 100%;
-            height: auto;
-            max-height: 330px;
-        }
-
-        .text {
-            max-width: 560px;
-            margin: 0 auto 28px;
-            color: var(--muted);
-            line-height: 1.65;
-        }
-
-        .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-
-        .btn-primary {
-            color: #fff;
-            background: var(--red);
-            box-shadow: 0 12px 26px rgba(185, 39, 47, 0.2);
-        }
-
-        .footer {
-            position: relative;
+        .breve-art svg { width: 100%; height: auto; display: block; }
+        /* O SVG de origem tem um retangulo de fundo branco; no tema escuro ele vira transparente. */
+        .breve-art #BACKGROUND rect { fill: transparent; }
+        .breve-actions {
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 24px 0 28px;
-            color: var(--muted);
-            font-size: 0.86rem;
+            gap: 1.1rem 1.6rem;
+            margin-top: 2.4rem;
         }
-
-        .footer::before { top: 0; }
-        .footer p { margin: 0; }
-
-        @media (max-width: 560px) {
-            .topbar { align-items: flex-start; flex-direction: column; }
-            .topbar, .footer { width: min(100% - 24px, 960px); }
-            .construction-card { padding: 40px 20px 30px; }
-            .main-image { width: min(100%, 420px); }
-            .actions { flex-direction: column; }
-            .btn { width: 100%; }
-            .footer { flex-direction: column; text-align: center; }
+        .breve-back {
+            display: inline-flex;
+            align-items: center;
+            gap: .6rem;
+            margin-top: 2.6rem;
+            font-size: .72rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--bone-faint);
+            transition: color .4s var(--ease);
+        }
+        .breve-back:hover { color: var(--coral); }
+        .breve-note {
+            margin: 2.8rem 0 0;
+            padding-top: 1.6rem;
+            border-top: 1px solid var(--line-soft);
+            font-size: .72rem;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--bone-faint);
+        }
+        @media (max-width: 720px) {
+            .breve-card { padding: 3rem 1.6rem 2.6rem; }
+            .breve-actions .btn { width: 100%; justify-content: center; }
         }
     </style>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
 </head>
-<body>
-    <header class="topbar">
+<body class="breve">
+
+<header class="topnav is-stuck">
+    <div class="nav-inner">
         <a class="brand" href="/">
-            <img src="/images/fenix-app.png?v=2" alt="Fênix">
-            <span>Fênix Dança de Salão</span>
+            <img src="/assets/marca/fenix-app.png?v=2" alt="" width="38" height="38" class="brand-mark">
+            <span class="brand-text">
+                <span class="brand-script">Fênix</span>
+                <span class="brand-sub">Dança de Salão</span>
+            </span>
         </a>
-        <a class="back-link" href="/">Voltar</a>
-    </header>
+        <a class="btn btn-ghost fenix-back" href="/" style="padding:.6rem 1.2rem;font-size:.7rem;">Voltar ao início</a>
+    </div>
+</header>
 
-    <main>
-        <section class="construction-card" aria-labelledby="page-title">
-            <span class="badge">Área em construção</span>
-            <h1 id="page-title">Em breve</h1>
-            <p class="subheading">Novas funções do sistema de avaliação serão publicadas aqui.</p>
+<main class="breve-main">
+    <div class="breve-card reveal">
+        <p class="kicker">Área em construção</p>
+        <h1>Em <em>breve</em></h1>
+        <p class="section-lead">
+            Novas funções do sistema de avaliação do Fênix — a trilha de talentos — serão
+            publicadas aqui. Enquanto isso, a escola continua ensaiando no salão.
+        </p>
 
-            <div class="main-image" aria-label="Ilustração de uma estação de trabalho em construção" role="img">
-                <%- svg %>
-            </div>
+        <div class="breve-art" role="img" aria-label="Ilustração de uma obra em construção">
+            <%- svg %>
+        </div>
 
-            <p class="text">
-                Enquanto isso, use <strong>Acessar Salas</strong> ou o
-                <strong>Painel administrativo</strong> para continuar.
-            </p>
+        <div class="breve-actions">
+            <a class="btn btn-primary" href="/avaliacao">Acessar as salas</a>
+            <a class="btn btn-ghost" href="/admin/login">Painel administrativo</a>
+            <a class="btn btn-quiet" href="https://www.instagram.com/centrodedancasfenix/" target="_blank" rel="noopener">Instagram</a>
+        </div>
 
-            <div class="actions">
-                <a class="btn btn-primary" href="/">Voltar ao início</a>
-                <a class="btn btn-secondary" href="/avaliacao">Acessar Salas</a>
-                <a class="btn btn-secondary" href="/admin/login">Painel administrativo</a>
-            </div>
-        </section>
-    </main>
+        <p class="breve-note">Centro de Danças Fênix · Dança de Salão · Rio Branco — AC</p>
+    </div>
+</main>
 
-    <footer class="footer">
-        <p>Fênix Dança de Salão</p>
-        <p>&copy; 2026 Sistema de Avaliação</p>
-    </footer>
+<footer class="landing-footer">
+    <div class="wrap footer-bottom" style="border-top:0;">
+        <span>© <span id="year"></span> Centro de Danças Fênix</span>
+        <a class="breve-back fenix-back" href="/">← Voltar ao início</a>
+    </div>
+</footer>
+
+<script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+</script>
 </body>
 </html>

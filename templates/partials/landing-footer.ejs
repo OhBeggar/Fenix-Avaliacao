@@ -1,0 +1,26 @@
+<% const footerAppOrigin = typeof appOrigin === 'string' ? appOrigin : ''; %>
+<footer class="site-footer">
+  <div class="footer-inner landing-footer-grid">
+    <div class="footer-address">
+      <a class="brand footer-brand" href="/"><img src="/assets/marca/fenix-app.png?v=2" alt="" width="42" height="42"><span><strong>Fênix</strong><small>Centro de Danças</small></span></a>
+      <address>Rua Rio Grande do Sul, 182 · Centro<br>Livraria Paim, 2º piso · Rio Branco, AC</address>
+      <a class="footer-contact-link" href="<%= mapsUrl %>" target="_blank" rel="noopener">Como chegar</a>
+      <a class="footer-contact-link" href="<%= whatsappUrl %>" target="_blank" rel="noopener">WhatsApp <%= whatsappLabel %></a>
+      <%- include('social-links') %>
+    </div>
+    <nav class="footer-link-group" aria-label="Acesso da equipe">
+      <strong>Acesso da equipe</strong>
+      <a href="<%= footerAppOrigin %>/avaliacao">Acessar as salas</a>
+      <a href="<%= footerAppOrigin %>/admin/login">Painel administrativo</a>
+    </nav>
+  </div>
+  <div class="footer-bottom landing-footer-bottom">
+    <div>
+      <span>© <%= new Date().getFullYear() %> Centro de Danças Fênix · Rio Branco — AC</span>
+      <small>Criação de Endriw (@OhBeggar), com apoio de Codex e Grok.</small>
+    </div>
+    <a class="fenix-top" href="#topo" aria-label="Voltar ao topo">
+      <svg aria-hidden="true"><use href="/fenix-symbols.svg#top"></use></svg>
+    </a>
+  </div>
+</footer>

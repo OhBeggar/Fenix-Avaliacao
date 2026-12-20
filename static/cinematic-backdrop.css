@@ -1,0 +1,87 @@
+.cinematic-backdrop {
+    position: relative;
+    isolation: isolate;
+}
+
+.cinematic-backdrop::before,
+.cinematic-backdrop::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity .7s ease;
+}
+
+.cinematic-backdrop::before {
+    background:
+        radial-gradient(ellipse at 0 0, rgb(190 61 83 / var(--cinematic-ivory-rose, 16%)), transparent 52%),
+        radial-gradient(ellipse at 100% 100%, rgb(223 167 105 / var(--cinematic-ivory-gold, 25%)), transparent 56%);
+}
+
+.cinematic-backdrop::after {
+    opacity: 0;
+    background:
+        radial-gradient(ellipse at 0 0, rgb(154 30 65 / var(--cinematic-noir-rose, 32%)), transparent 52%),
+        radial-gradient(ellipse at 100% 100%, rgb(153 90 63 / var(--cinematic-noir-gold, 19%)), transparent 56%);
+}
+
+[data-theme="dark"] .cinematic-backdrop::before { opacity: 0; }
+[data-theme="dark"] .cinematic-backdrop::after { opacity: 1; }
+
+.cinematic-signature {
+    text-align: center;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.cinematic-wordmark {
+    --cinematic-wordmark-color: rgb(142 36 54 / 11%);
+    --cinematic-wordmark-reflection: rgb(162 85 61 / 20%);
+    display: grid;
+    justify-items: center;
+    gap: clamp(2px, 1vw, 10px);
+    color: var(--cinematic-wordmark-color);
+}
+
+[data-theme="dark"] .cinematic-wordmark {
+    --cinematic-wordmark-color: rgb(230 188 124 / 13%);
+    --cinematic-wordmark-reflection: rgb(230 188 124 / 24%);
+}
+
+.cinematic-wordmark span {
+    font-size: clamp(.65rem, 2.5vw, .9rem);
+    font-weight: 600;
+    letter-spacing: .32em;
+}
+.cinematic-wordmark strong {
+    color: inherit;
+    padding-inline-start: .12em;
+    font: 600 clamp(3rem, min(14vw, 13svh), 9rem)/1 var(--font-display);
+    letter-spacing: .12em;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cinematic-wordmark { animation: cinematic-wordmark-enter .85s ease-out both; }
+
+    .cinematic-wordmark strong {
+        background: linear-gradient(110deg, var(--cinematic-wordmark-color) 43%,
+            var(--cinematic-wordmark-reflection) 50%, var(--cinematic-wordmark-color) 57%) 100% 0 / 250% 100%;
+        background-clip: text;
+        color: transparent;
+        animation: cinematic-wordmark-sweep 1.2s .18s ease-out both;
+    }
+}
+
+@keyframes cinematic-wordmark-enter {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cinematic-wordmark-sweep {
+    to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cinematic-backdrop::before,
+    .cinematic-backdrop::after { transition: none; }
+}

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Secretaria · Avali | Acesso restrito</title>
+  <script>
+    try { if (localStorage.getItem('fenix-theme') === 'dark' || (!localStorage.getItem('fenix-theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=1">
+  <link rel="stylesheet" href="/app-svelte/style.css?v=secure">
+  <link rel="stylesheet" href="/admin-login.css?v=2">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="admin-secure-page cinematic-backdrop">
+  <div id="admin-login-app"></div>
+  <script id="admin-login-data" type="application/json"><%- safeJson({ message: message || null, webauthn: typeof webauthn !== 'undefined' ? webauthn : { enabled: false } }) %></script>
+  <script src="/webauthn.js?v=3"></script>
+  <script defer src="/admin-login-viewport.js?v=1"></script>
+  <script type="module" src="/app-svelte/admin-login.js?v=secure2"></script>
+</body>
+</html>

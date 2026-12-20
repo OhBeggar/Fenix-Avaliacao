@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Modo offline | Avali</title>
+  <script>
+try {
+  const theme = localStorage.getItem('fenix-theme');
+  if (theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+} catch {}
+  </script>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="assets/workspace.css">
+</head>
+<body>
+  <div id="offline-app"></div>
+  <noscript>Ative o JavaScript para preparar a audição offline.</noscript>
+  <script type="module" src="assets/workspace.js"></script>
+</body>
+</html>

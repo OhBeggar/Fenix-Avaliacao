@@ -13,8 +13,10 @@ process.env.ADMIN_COOKIE_SECRET = 'test-cookie-secret';
 const app = require('../app');
 const service = require('../src/services/evaluation-service');
 const { db } = require('../src/db');
+const { db: galleryDb } = require('../src/db/gallery');
 const { signAdminPayload } = require('../src/utils/admin-auth');
 const config = require('../src/config');
+const { conteudoEfetivo, ehShellSvelte } = require('./helpers/view-content');
 
 function request(server, pathname, headers = {}) {
     const { port } = server.address();
@@ -44,6 +46,14 @@ function getText(server, pathname, headers = {}) {
         req.end();
     });
 }
+
+/**
+ * O app tem duas camadas de view: o EJS classico e os apps Svelte (bundle em
+ * static/app-svelte). Quando o bundle existe, o servidor entrega um shell vazio
+ * e o texto vem do componente montado no cliente. O helper conteudoEfetivo()
+ * (tests/helpers/view-content.js) devolve a camada que sera servida, para que a
+ * mesma assercao valha para as duas.
+ */
 
 async function getJson(server, pathname, headers = {}) {
     const response = await getText(server, pathname, headers);
@@ -139,6 +149,7 @@ async function getTeacherCsrf(server, teacherName, cookie) {
 }
 
 test.after(() => {
+    galleryDb.close();
     db.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
@@ -164,17 +175,39 @@ test('results require an explicit active turma session', async () => {
 
         const active = await getText(server, `/results?turmaId=${turma.id}`, { Cookie: adminCookie() });
         assert.equal(active.res.statusCode, 200);
-        assert.match(active.text, /Resultados finais/);
+        assert.match(conteudoEfetivo(active.text), /Resultados Ao Vivo/i);
+
+        const jsonHeaders = { Accept: 'application/json' };
+        const withoutSession = await request(server, `/results?turmaId=${turma.id}`, jsonHeaders);
+        assert.equal(withoutSession.statusCode, 302);
+        assert.equal(withoutSession.headers.location, '/admin/login');
+        const snapshot = await getJson(server, `/results?turmaId=${turma.id}`, { ...jsonHeaders, Cookie: adminCookie() });
+        assert.equal(snapshot.res.statusCode, 200);
+        assert.equal(snapshot.res.headers['cache-control'], 'no-store');
+        assert.match(snapshot.res.headers.vary, /\bAccept\b/);
+        assert.equal(snapshot.json.selectedTurmaId, turma.id);
+        assert.ok(Array.isArray(snapshot.json.results));
 
         const adminPage = await getText(server, '/admin', { Cookie: adminCookie() });
         assert.equal(adminPage.res.statusCode, 200);
-        assert.match(adminPage.text, new RegExp(`/results\\?turmaId=${turma.id}`));
-        assert.match(adminPage.text, /Painel ao vivo/);
+        // No EJS o link ja vem pronto (/results?turmaId=1); no Svelte o href e
+        // montado a partir da sessao, entao conferimos o padrao e a sessao.
+        const adminConteudo = conteudoEfetivo(adminPage.text);
+        assert.match(adminConteudo, /\/results\?turmaId=/);
+        assert.ok(
+            new RegExp(`/results\\?turmaId=${turma.id}\\b`).test(adminConteudo)
+            || new RegExp(`"turma_id"\\s*:\\s*${turma.id}\\b`).test(adminConteudo),
+            'o painel deve apontar para o ao vivo da turma'
+        );
+        assert.match(adminConteudo, /Painel ao vivo/);
 
         service.endSessionByTurma(turma.id);
         const closed = await request(server, `/results?turmaId=${turma.id}`, { Cookie: adminCookie() });
         assert.equal(closed.statusCode, 302);
         assert.equal(closed.headers.location, '/results/history');
+        const closedSnapshot = await request(server, `/results?turmaId=${turma.id}`, { ...jsonHeaders, Cookie: adminCookie() });
+        assert.equal(closedSnapshot.statusCode, 302);
+        assert.equal(closedSnapshot.headers.location, '/results/history');
     } finally {
         server.close();
     }
@@ -186,18 +219,49 @@ test('landing is public and evaluation login moved to /avaliacao', async () => {
     try {
         const landing = await getText(server, '/');
         assert.equal(landing.res.statusCode, 200);
-        assert.match(landing.text, /Acessar Salas/);
-        assert.match(landing.text, /href="\/avaliacao"/);
-        assert.match(landing.text, /href="#audicao"/);
-        assert.match(landing.text, /href="#sistema"/);
-        assert.match(landing.text, /href="\/admin\/login"/);
-        assert.doesNotMatch(landing.text, /href="\/?index\.ejs"/);
-        assert.doesNotMatch(landing.text, /href="\/results"/);
+
+        // A landing tem duas camadas: o EJS classico e o app Svelte. O servidor
+        // escolhe a que tem bundle compilado em static/app-svelte. Nos dois casos
+        // os links publicos precisam existir na camada que sera servida.
+        const conteudo = conteudoEfetivo(landing.text);
+
+        assert.match(conteudo, /Acessar as salas/);
+        if (ehShellSvelte(landing.text)) {
+            assert.match(landing.text, /<meta name="app-origin" content="">/);
+            assert.match(conteudo, /href=\{`\$\{appOrigin\}\/avaliacao`\}/);
+            assert.match(conteudo, /href=\{`\$\{appOrigin\}\/admin\/login`\}/);
+        } else {
+            assert.match(conteudo, /href="\/avaliacao"/);
+            assert.match(conteudo, /href="\/admin\/login"/);
+        }
+        assert.match(conteudo, /href="#escola"/);
+        assert.match(conteudo, /id="escola"/);
+        assert.doesNotMatch(conteudo, /id="trilha"/);
+        assert.match(conteudo, /href="\/audicao\/"/);
+
+        const legacy = await request(server, '/jornada/');
+        assert.equal(legacy.statusCode, 301);
+        assert.equal(legacy.headers.location, '/audicao/');
+        const journey = await getText(server, '/audicao/');
+        assert.match(journey.text, /<link rel="canonical" href="https?:\/\/[^"]+\/audicao\/">/);
+        assert.equal(journey.res.headers['x-robots-tag'], undefined);
+        assert.equal(journey.res.statusCode, 200);
+        assert.match(journey.text, /<title>Audição interna/);
+        assert.match(journey.text, /id="avaliacao-interna"/);
+        assert.match(journey.text, /href="\/avaliacao"/);
+        assert.doesNotMatch(journey.text, /href="\/seja-bolsista"/);
+        assert.doesNotMatch(conteudo, /href="\/?index\.ejs"/);
+        assert.doesNotMatch(conteudo, /href="\/results"/);
 
         const login = await getText(server, '/avaliacao');
         assert.equal(login.res.statusCode, 200);
-        assert.match(login.text, /Entrar na Avalia/);
-        assert.doesNotMatch(login.text, /href="\/results"/);
+        assert.match(login.text, /<form method="post" action="\/login"/);
+        assert.match(login.text, /autocomplete="username"/);
+        assert.match(login.text, /autocomplete="current-password"/);
+        assert.match(login.text, /Esqueci minha senha/);
+        assert.equal(login.res.headers['x-robots-tag'], 'noindex, nofollow');
+        assert.match(conteudoEfetivo(login.text), /Acessar minha área/);
+        assert.doesNotMatch(conteudoEfetivo(login.text), /href="\/results"/);
     } finally {
         server.close();
     }
@@ -239,7 +303,7 @@ test('teacher turma list requires signed teacher session', async () => {
         const cookie = await loginTeacher(server, 'Professor Seguro', 'senha');
         const allowed = await getText(server, '/turmas/Professor%20Seguro', { Cookie: cookie });
         assert.equal(allowed.res.statusCode, 200);
-        assert.match(allowed.text, /Selecione a Turma/);
+        assert.match(conteudoEfetivo(allowed.text), /Selecione a [Tt]urma/);
     } finally {
         server.close();
     }
@@ -273,13 +337,13 @@ test('teacher room access uses the authenticated teacher session', async () => {
         const room = await getText(server, `/turmas/Professor%20Dono/${turma.id}`, { Cookie: cookie });
 
         assert.equal(room.res.statusCode, 200);
-        assert.match(room.text, /Turma Anti Spoof/);
+        assert.match(conteudoEfetivo(room.text), /Turma Anti Spoof/);
     } finally {
         server.close();
     }
 });
 
-test('teacher can view a turma without password but only the responsible teacher can edit attendance', async () => {
+test('teacher can view a turma without password but only the responsible teacher can edit attendance and rhythms', async () => {
     service.addTeacher('Professor Responsavel', 'senha-responsavel');
     service.addTeacher('Professor Observador', 'senha-observador');
     const responsible = service.getTeacherList().find((row) => row.name === 'Professor Responsavel');
@@ -293,7 +357,7 @@ test('teacher can view a turma without password but only the responsible teacher
         const observerCookie = await loginTeacher(server, 'Professor Observador', 'senha-observador');
         const observerPage = await getText(server, `/turmas/Professor%20Observador/${turma.id}`, { Cookie: observerCookie });
         assert.equal(observerPage.res.statusCode, 200);
-        assert.match(observerPage.text, /Turma Sem PIN/);
+        assert.match(conteudoEfetivo(observerPage.text), /Turma Sem PIN/);
 
         const observerCsrf = extractCsrfToken(observerPage.text);
         const observerForm = new URLSearchParams({ _csrf: observerCsrf, total_aulas: '10' });
@@ -304,6 +368,16 @@ test('teacher can view a turma without password but only the responsible teacher
             { Cookie: observerCookie }
         );
         assert.equal(blocked.res.statusCode, 403);
+
+        const rhythms = '1. Forró - 2. Samba de Gafieira';
+        const blockedRhythms = await postForm(
+            server,
+            `/turmas/Professor%20Observador/${turma.id}/ritmos`,
+            new URLSearchParams({ _csrf: observerCsrf, ritmosAvaliados: rhythms }),
+            { Cookie: observerCookie }
+        );
+        assert.equal(blockedRhythms.res.statusCode, 403);
+        assert.equal(service.getTurmaById(turma.id).ritmos_avaliados, turma.ritmos_avaliados);
 
         const responsibleCookie = await loginTeacher(server, 'Professor Responsavel', 'senha-responsavel');
         const responsiblePage = await getText(server, `/turmas/Professor%20Responsavel/${turma.id}`, { Cookie: responsibleCookie });
@@ -317,25 +391,37 @@ test('teacher can view a turma without password but only the responsible teacher
             { Cookie: responsibleCookie }
         );
         assert.equal(saved.res.statusCode, 302);
+        assert.equal(service.getTurmaById(turma.id).total_aulas, 10);
+
+        const savedRhythms = await postForm(
+            server,
+            `/turmas/Professor%20Responsavel/${turma.id}/ritmos`,
+            new URLSearchParams({ _csrf: responsibleCsrf, ritmosAvaliados: rhythms }),
+            { Cookie: responsibleCookie }
+        );
+        assert.equal(savedRhythms.res.statusCode, 302);
+        assert.match(savedRhythms.res.headers.location, /#ritmos$/);
+        assert.equal(service.getTurmaById(turma.id).ritmos_avaliados, rhythms);
     } finally {
         server.close();
     }
 });
 
-test('teacher check API does not enumerate registered teachers', async () => {
-    service.addTeacher('Professor Enumerado', 'senha');
+test('teacher check API confirms only exact registered names and returns no account details', async () => {
+    service.addTeacher('Professor Cadastrado', 'senha');
     const server = http.createServer(app).listen(0);
 
     try {
-        const known = await postJson(server, '/api/check-teacher', { name: 'Professor Enumerado' });
+        const known = await postJson(server, '/api/check-teacher', { name: '  Professor Cadastrado  ' });
         const unknown = await postJson(server, '/api/check-teacher', { name: 'Professor Inexistente' });
         const partial = await postJson(server, '/api/check-teacher', { name: 'Professor' });
         const short = await postJson(server, '/api/check-teacher', { name: 'Be' });
 
-        assert.equal(known.json.exists, true);
-        assert.equal(unknown.json.exists, false);
-        assert.equal(partial.json.exists, false);
-        assert.equal(short.json.exists, false);
+        const blank = await postJson(server, '/api/check-teacher', { name: '   ' });
+        assert.deepEqual(known.json, { exists: true });
+        for (const reply of [unknown, partial, short, blank]) {
+            assert.deepEqual(reply.json, { exists: false });
+        }
     } finally {
         server.close();
     }
@@ -349,7 +435,7 @@ test('teacher logout clears teacher session', async () => {
         const cookie = await loginTeacher(server, 'Professor Troca', 'senha');
         const page = await getText(server, '/turmas/Professor%20Troca', { Cookie: cookie });
         assert.equal(page.res.statusCode, 200);
-        assert.match(page.text, /Sair/);
+        assert.match(conteudoEfetivo(page.text), /Sair/);
 
         const csrfToken = extractCsrfToken(page.text);
         const logout = await postForm(
@@ -403,6 +489,139 @@ test('session SSE payload never exposes active PIN code', async () => {
         assert.doesNotMatch(received, /1234/);
         assert.doesNotMatch(received, /code/);
     } finally {
+        server.close();
+    }
+});
+
+test('teacher audition stream sends PIN-free snapshots on release and closure', async () => {
+    service.addTeacher('Avaliador Central SSE', 'senha');
+    const teacher = service.getTeacherByName('Avaliador Central SSE');
+    service.createTurma('Turma Central SSE', teacher.id, 'senha-da-turma');
+    const turma = service.getTurmas().find((row) => row.name === 'Turma Central SSE');
+    service.createTurma('Turma Central SSE anterior', null);
+    const other = service.getTurmas().find((row) => row.name === 'Turma Central SSE anterior');
+    const server = http.createServer(app).listen(0);
+    const controller = new AbortController();
+    const url = `http://localhost:${server.address().port}/events?auditions=1`;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+
+    try {
+        const adminResponse = await fetch(url, { headers: { Cookie: adminCookie() }, signal });
+        await adminResponse.body.cancel();
+        assert.equal(adminResponse.status, 401);
+
+        const teacherCookie = await loginTeacher(server, teacher.name, 'senha');
+        const response = await fetch(url, { headers: { Cookie: teacherCookie }, signal });
+        assert.equal(response.status, 200);
+        const messages = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let pending = '';
+
+        async function nextSnapshot() {
+            while (true) {
+                const delimiter = pending.indexOf('\n\n');
+                if (delimiter !== -1) {
+                    const event = pending.slice(0, delimiter);
+                    pending = pending.slice(delimiter + 2);
+                    const prefix = 'event: auditions_status\ndata: ';
+                    if (event.startsWith(prefix)) {
+                        return JSON.parse(event.slice(prefix.length));
+                    }
+                } else {
+                    const { value, done } = await messages.read();
+                    assert.equal(done, false, 'o fluxo encerrou antes da atualização');
+                    pending += value;
+                }
+            }
+        }
+
+        const initial = await nextSnapshot();
+        assert.equal(initial.find((row) => row.id === turma.id).hasActiveEvaluation, false);
+        assert.equal(initial.find((row) => row.id === turma.id).isResponsible, true);
+        assert.equal(initial.find((row) => row.id === other.id).isResponsible, false);
+        const code = service.generateSessionCode(turma.id);
+        app.locals.serverEvents.emit('session', { event: 'session_started', turmaId: turma.id, code });
+        assert.deepEqual((await nextSnapshot()).find((row) => row.id === turma.id), {
+            id: turma.id, name: turma.name, teacher_name: teacher.name, hasActiveEvaluation: true, isResponsible: true,
+        });
+
+        service.endSessionByTurma(turma.id);
+        app.locals.serverEvents.emit('session', { event: 'session_closed', turmaId: turma.id });
+        assert.equal((await nextSnapshot()).find((row) => row.id === turma.id).hasActiveEvaluation, false);
+    } finally {
+        controller.abort();
+        server.close();
+    }
+});
+
+test('live admin session status is uncached and restricted to the Secretariat', async () => {
+    service.addTeacher('Professor Estado Administrativo', 'senha');
+    const teacher = service.getTeacherByName('Professor Estado Administrativo');
+    service.createTurma('Turma Estado Administrativo', teacher.id);
+    const turma = service.getTurmas().find((row) => row.name === 'Turma Estado Administrativo');
+    const code = service.generateSessionCode(turma.id);
+    const server = http.createServer(app).listen(0);
+    try {
+        const cookies = [undefined, await loginTeacher(server, teacher.name, 'senha')];
+        for (const Cookie of cookies) {
+            const { res, text } = await getText(server, '/admin/session-status', Cookie ? { Cookie } : {});
+            assert.equal(res.statusCode, 302);
+            assert.equal(res.headers.location, '/admin/login');
+            assert.ok(!text.includes(code));
+        }
+        const { res, json } = await getJson(server, '/admin/session-status', { Cookie: adminCookie() });
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.headers['cache-control'], 'no-store');
+        const session = json.sessions.find(row => row.turma_id === turma.id);
+        assert.equal(session.code, code);
+        assert.equal(session.turma_name, turma.name);
+        assert.ok(Date.parse(session.expires_at) > Date.now());
+        assert.equal(typeof json.activeCount, 'number');
+    } finally {
+        service.endSessionByTurma(turma.id);
+        server.close();
+    }
+});
+
+test('audition review excludes PINs and an individual closure respects the reviewed session', async () => {
+    service.createTurma('Revisão de Audição QA', null);
+    service.createTurma('Sessão Paralela QA', null);
+    const reviewed = service.getTurmas().find(row => row.name === 'Revisão de Audição QA');
+    const parallel = service.getTurmas().find(row => row.name === 'Sessão Paralela QA');
+    service.generateSessionCode(reviewed.id);
+    service.generateSessionCode(parallel.id);
+    const original = service.getActiveSessionForTurma(reviewed.id);
+    const server = http.createServer(app).listen(0);
+    try {
+        const access = await getText(server, '/admin/semester-preflight');
+        assert.equal(access.res.statusCode, 302);
+        const Cookie = adminCookie();
+        const page = await getText(server, '/admin', { Cookie });
+        const headers = { Cookie, 'X-CSRF-Token': extractCsrfToken(page.text) };
+        const preflight = await getJson(server, '/admin/semester-preflight', headers);
+        assert.equal(preflight.res.headers['cache-control'], 'no-store');
+        const snapshot = preflight.json.sessions.find(row => row.turmaId === reviewed.id);
+        assert.equal(snapshot.sessionId, original.id);
+        assert.ok(!Object.hasOwn(snapshot, 'code'));
+
+        const regenerated = await postJson(server, '/admin/generate-code', { turmaId: reviewed.id }, headers);
+        assert.equal(regenerated.res.statusCode, 200);
+        const next = service.getActiveSessionForTurma(reviewed.id);
+        assert.notEqual(next.id, original.id);
+        const staleClose = await postJson(server, '/admin/close-semester', {
+            turmaIds: preflight.json.sessions.map(row => row.turmaId),
+            sessionIds: preflight.json.sessions.map(row => row.sessionId),
+        }, headers);
+        assert.equal(staleClose.res.statusCode, 409);
+
+        const staleEnd = await postJson(server, '/admin/end-session', { turmaId: reviewed.id, sessionId: original.id }, headers);
+        assert.equal(staleEnd.res.statusCode, 409);
+        const validEnd = await postJson(server, '/admin/end-session', { turmaId: reviewed.id, sessionId: next.id }, headers);
+        assert.equal(validEnd.res.statusCode, 200);
+        assert.ok(!service.getActiveSessionForTurma(reviewed.id));
+        assert.ok(service.getActiveSessionForTurma(parallel.id));
+    } finally {
+        service.endSessionByTurma(reviewed.id);
+        service.endSessionByTurma(parallel.id);
         server.close();
     }
 });
@@ -469,6 +688,19 @@ test('evaluator heartbeat requires evaluation cookie and stops after session clo
         const evaluationCookie = access.res.headers['set-cookie'][0].split(';')[0];
         const authCookies = `${teacherCookie}; ${evaluationCookie}`;
 
+        const turmaList = await getText(server, `/turmas/${encodeURIComponent(teacher.name)}`, { Cookie: teacherCookie });
+        assert.equal(turmaList.res.statusCode, 200);
+        const turmaContent = conteudoEfetivo(turmaList.text);
+        assert.match(turmaContent, /Audição liberada/);
+        assert.match(turmaContent, /Entrar na avaliação/);
+        assert.doesNotMatch(turmaContent, /turma-evaluate|\/results\?turmaId=/);
+
+        for (const route of ['/results', '/export_pdf', '/export_excel']) {
+            const denied = await request(server, `${route}?turmaId=${turma.id}`, { Cookie: authCookies });
+            assert.equal(denied.statusCode, 302);
+            assert.equal(denied.headers.location, '/admin/login');
+        }
+
         const active = await getJson(
             server,
             `/api/evaluators/status?evaluatorName=${encodeURIComponent(teacher.name)}&turmaId=${turma.id}`,
@@ -479,7 +711,7 @@ test('evaluator heartbeat requires evaluation cookie and stops after session clo
         assert.deepEqual(active.json.activeNames, [teacher.name]);
 
         const live = await getText(server, `/results?turmaId=${turma.id}`, { Cookie: adminCookie() });
-        assert.match(live.text, /Avaliadores ativos/);
+        assert.match(conteudoEfetivo(live.text), /Avaliadores ativos/);
 
         service.endSessionByTurma(turma.id);
 

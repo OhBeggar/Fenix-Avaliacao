@@ -1,0 +1,155 @@
+<% const { stage, status, format, steps, countdown, countdownLabel, finalized } = selection;
+   const hasResult = Boolean(edition?.results);
+   const pageTitle = hasResult || stage === 'results-closed' ? 'Resultado da seleção de bolsistas' : 'Seja um bolsista'; %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <%- include("partials/public-seo", { title: pageTitle + ' | Centro de Danças Fênix', description: 'Confira o cronograma, as inscrições e os resultados do programa de bolsistas do Centro de Danças Fênix, em Rio Branco.', seo: publicSeo('/seja-bolsista') }) %>
+  <title><%= pageTitle %> | Centro de Danças Fênix</title>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/agenda-eventos.css?v=tema-padrao">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <link rel="stylesheet" href="/recruitment.css?v=publication-2">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="recruitment-page public-foldable" id="topo">
+  <%- include('partials/public-event-header', { skipLabel: 'Ir para o conteúdo', navHref: '/', navLabel: 'Voltar ao site' }) %>
+  <main id="conteudo">
+    <% if (!hasResult) { %><section class="hero" aria-labelledby="selection-heading">
+      <div class="hero-copy">
+        <p class="eyebrow">Programa de bolsas · Rio Branco</p>
+        <h1 id="selection-heading">Seja um <em>bolsista.</em></h1>
+        <p class="hero-intro">Aprenda dança de salão, conheça a equipe e descubra o que vem depois dos primeiros passos.</p>
+        <div class="hero-state" data-selection-state="<%= stage %>">
+          <p class="selection-status"><span aria-hidden="true"></span><%= status.label %></p>
+          <% if (stage === 'open') { %>
+            <p>Inscrições até <time datetime="<%= edition.closesAt %>"><%= format(edition.closesAt, true) %></time>.</p>
+          <% } else if (stage === 'awaiting') { %>
+            <p><%= finalized ? 'A Secretaria já finalizou a edição.' : 'A divulgação depende da conclusão da seleção.' %></p>
+          <% } else if (status.detail) { %><p><%= status.detail %></p><% } %>
+          <% if (status.action) { %>
+            <a class="<%= ['open', 'results', 'completed', 'receipt'].includes(stage) ? 'primary' : 'hero-link' %>" href="<%= status.href %>"><%= status.action %><span aria-hidden="true">↓</span></a>
+          <% } %>
+        </div>
+      </div>
+    </section><% } %>
+
+    <div class="content">
+      <% if (error) { %><p class="error" role="alert" tabindex="-1" autofocus><%= error %></p><% } %>
+      <% if (receipt) { %>
+        <section class="card receipt" id="comprovante">
+          <h2 tabindex="-1" autofocus>Inscrição confirmada!</h2>
+          <p>Seu número de inscrição é <strong class="protocol"><%= receipt.protocol %></strong>.</p>
+          <img src="<%= receipt.qr %>" width="220" height="220" alt="QR Code para confirmar sua chegada">
+          <p>Mostre o QR Code ou informe o número na recepção.</p>
+          <p><strong>Chave privada do resultado</strong><br><code class="result-key"><%= receipt.resultKey %></code></p>
+          <p>Guarde a chave. Ela permite consultar seu resultado sem divulgar seus dados.</p>
+          <p><strong>Seleção presencial</strong><br><time datetime="<%= edition.auditionAt %>"><%= format(edition.auditionAt) %></time> · <%= edition.venue %></p>
+          <% if (receipt.emailStatus === 'sent') { %><p>Também enviamos o comprovante para o e-mail informado.</p><% } %>
+          <% if (receipt.emailStatus === 'unavailable') { %><p>O envio por e-mail ficou indisponível. Baixe o QR Code nesta página.</p><% } %>
+          <div class="receipt-actions">
+            <a class="primary" href="<%= receipt.qr %>" download="inscricao-<%= receipt.protocol %>.png">Baixar QR Code</a>
+            <a class="secondary" href="<%= receipt.text %>" download="chave-privada-<%= receipt.protocol %>.txt">Guardar chave privada</a>
+            <a href="/seja-bolsista?edicao=<%= edition.id %>">Acompanhar resultado</a>
+          </div>
+        </section>
+      <% } else if (!edition) { %>
+        <section class="card" aria-label="Sobre o programa">
+          <h2>Programa de bolsistas</h2>
+          <p>O programa é uma oportunidade de aprender dança de salão no Centro de Danças Fênix. Quando houver uma edição publicada, você poderá conferir aqui o cronograma, os requisitos e como participar.</p>
+        </section>
+      <% } else { %>
+        <% if (hasResult) { %>
+          <%- include('partials/recruitment-result', { edition, token, resultFeedback, whatsappUrl, stage }) %>
+          <details class="card result-archive">
+            <summary>Cronograma e informações da edição</summary>
+        <% } %>
+        <section class="edition" id="cronograma" aria-labelledby="edition-title">
+          <header class="edition-heading">
+            <div>
+              <h2 id="edition-title"><%= edition.title %></h2>
+              <p>Horários de Rio Branco, Acre<%= finalized ? ' · Edição finalizada' : '' %></p>
+            </div>
+            <% if (countdown) { %><div id="selection-countdown" data-remaining="<%= countdown %>" data-label="<%= countdownLabel %>" data-refresh="<%= stage !== 'open' %>"></div><% } %>
+          </header>
+          <ol class="selection-timeline" aria-label="Cronograma da seleção">
+            <% steps.forEach((step, index) => { %>
+              <li data-state="<%= step.state %>"<% if (step.state === 'current') { %> aria-current="step"<% } %>>
+                <span class="timeline-marker" aria-hidden="true"><%= step.state === 'done' ? '✓' : index + 1 %></span>
+                <div class="timeline-copy">
+                  <strong><%= step.label %></strong>
+                  <% if (step.state === 'done') { %><span class="sr-only">Etapa concluída.</span><% } %>
+                  <% if (step.detail) { %><small><%= step.detail %></small><% } %>
+                  <% if (step.dates.length === 2) { %>
+                    <small>De <time datetime="<%= step.dates[0] %>"><%= format(step.dates[0], true) %></time></small>
+                    <small>até <time datetime="<%= step.dates[1] %>"><%= format(step.dates[1], true) %></time></small>
+                  <% } else if (step.dates.length) { %>
+                    <small><time datetime="<%= step.dates[0] %>"><%= format(step.dates[0], true) %></time></small>
+                  <% } %>
+                </div>
+              </li>
+            <% }); %>
+          </ol>
+        </section>
+
+        <div class="edition-body <%= edition.open ? 'has-form' : '' %>">
+          <section class="card edition-information" id="informacoes" aria-labelledby="info-title">
+            <h2 id="info-title">Informações da edição</h2>
+            <dl class="dates">
+              <div><dt>Seleção presencial</dt><dd><time datetime="<%= edition.auditionAt %>"><%= format(edition.auditionAt) %></time></dd></div>
+              <div><dt>Local da seleção</dt><dd class="preserve-lines"><%= edition.venue %></dd></div>
+              <div><dt><%= edition.results ? 'Divulgação do resultado' : 'Divulgação prevista' %></dt><dd><time datetime="<%= edition.resultsAt %>"><%= format(edition.resultsAt) %></time></dd></div>
+              <% if (edition.minAge != null || edition.maxAge != null) { %>
+                <div><dt>Idade na data da seleção</dt><dd><%= edition.minAge != null && edition.maxAge != null ? edition.minAge + ' a ' + edition.maxAge + ' anos' : edition.minAge != null ? 'A partir de ' + edition.minAge + ' anos' : 'Até ' + edition.maxAge + ' anos' %></dd></div>
+              <% } %>
+            </dl>
+            <details class="edition-requirements">
+              <summary>Requisitos e horários da turma</summary>
+              <p>Confirme todos os dias obrigatórios<%= edition.minExtra ? ' e escolha pelo menos ' + edition.minExtra + (edition.minExtra === 1 ? ' dia adicional' : ' dias adicionais') : '' %>.</p>
+              <ul>
+                <% edition.schedule.forEach((slot) => { %>
+                  <li><strong><%= days[slot.day] %></strong> · <%= slot.start %> às <%= slot.end %> · <%= slot.kind === 'required' ? 'Obrigatório' : 'Adicional' %></li>
+                <% }); %>
+              </ul>
+            </details>
+            <div class="edition-guidance">
+              <h3>No dia da seleção</h3>
+              <p>Leve o comprovante para registrar sua presença. Após a seleção presencial, os professores decidem quem integra a turma.</p>
+            </div>
+          </section>
+          <% if (edition.open) { %>
+            <%- include('partials/recruitment-registration', { edition, days, token, form }) %>
+          <% } else if (stage === 'results-closed') { %>
+            <section class="card result" id="resultado" aria-labelledby="result-title" data-selection-state="<%= stage %>">
+              <h2 id="result-title">Consulta encerrada</h2>
+              <p>O resultado da <%= edition.title %> foi divulgado e a consulta pública ficou disponível por <%= resultConsultationDays %> dias, até o início das aulas internas.</p>
+              <p>Se você se inscreveu e precisa conferir a situação, fale com a Secretaria.</p>
+              <p><a class="primary" href="<%= whatsappUrl %>" target="_blank" rel="noopener">Falar com a Secretaria</a></p>
+            </section>
+          <% } else if (!edition.results && stage !== 'upcoming') { %>
+            <section class="card result" id="resultado" aria-labelledby="result-title">
+              <h2 id="result-title">Acompanhe o resultado</h2>
+              <p>Guarde seu comprovante. O resultado será divulgado aqui depois que a Secretaria finalizar a edição e chegar o horário previsto.</p>
+              <% if (edition.now >= edition.resultsAt) { %><p>A lista ainda aguarda a conclusão da seleção pela Secretaria.</p><% } %>
+            </section>
+          <% } %>
+        </div>
+        <% if (hasResult) { %></details><% } %>
+      <% } %>
+    </div>
+  </main>
+  <footer>Centro de Danças Fênix · Rio Branco, Acre
+    <a class="fenix-top fenix-recruitment-top" href="#topo" aria-label="Voltar ao topo"><svg aria-hidden="true"><use href="/fenix-symbols.svg#top"></use></svg></a>
+  </footer>
+  <% if ((!receipt && edition?.open) || countdown || edition?.results) { %>
+    <script type="module" src="/app-svelte/recruitment.js?v=publication-2"></script>
+  <% } %>
+</body>
+</html>

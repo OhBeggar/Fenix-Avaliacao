@@ -1,6 +1,4 @@
-# Só a página inicial deve aparecer em buscadores.
-# As demais rotas (login, admin, avaliação) respondem com X-Robots-Tag: noindex, nofollow.
-# Não bloqueamos com Disallow para o Google conseguir ler esse noindex.
+# A versão de produção fornece o sitemap na resposta de /robots.txt.
 User-agent: *
 Allow: /
 

@@ -136,6 +136,8 @@ test('reproved candidate keeps current rank after official close', () => {
     const result = report.results.find(row => row.name === candidate.name);
     assert.equal(result.current_rank, 'Bolsista');
     assert.equal(result.final_status, 'Bolsista');
+    assert.equal(result.reproved, 1);
+    assert.equal(result.pending, 0);
 });
 
 test('presence insufficient candidate keeps current rank after official close', () => {
@@ -153,4 +155,71 @@ test('presence insufficient candidate keeps current rank after official close', 
     const result = report.results.find(row => row.name === candidate.name);
     assert.equal(result.status, 'Presença insuficiente');
     assert.equal(result.current_rank, 'Bolsista');
+    assert.equal(Object.values(result.individual_evaluations)[0].enteredScores.deslocamento_cavalheiro, 10);
+    assert.equal(Object.values(result.individual_evaluations)[0].finalNote, undefined);
+});
+
+test('closing the semester keeps actual entries separate from calculated scores', () => {
+    const { turma, candidate } = createTurmaWithCandidate('90%');
+    service.generateSessionCode(turma.id);
+    const evaluator = service.getOrCreateEvaluator('complete-' + turma.id);
+    const partial = service.getOrCreateEvaluator('partial-' + turma.id);
+    const blank = service.getOrCreateEvaluator('blank-' + turma.id);
+    const auxiliary = service.getOrCreateEvaluator('auxiliary-' + turma.id);
+    service.touchEvaluatorForSession(evaluator.id, turma.id);
+    service.touchEvaluatorForSession(partial.id, turma.id);
+    service.touchEvaluatorForSession(blank.id, turma.id);
+    service.touchEvaluatorForSession(auxiliary.id, turma.id);
+    const complete = Object.fromEntries(getCriteriaFor(candidate.gender).filter(criterion => criterion !== 'comprometimento_eventos').map(criterion => [`${candidate.id}_${criterion}`, '8']));
+    service.saveScores(evaluator.id, complete, turma.id);
+    service.saveScores(partial.id, { [candidate.id + '_comprometimento_eventos']: '6', [candidate.id + '_deslocamento_cavalheiro']: '9' }, turma.id);
+    service.saveScores(auxiliary.id, { [candidate.id + '_presenca_auxilios']: '7' }, turma.id);
+
+    const live = service.getResultsReport(turma.id).results[0];
+    assert.equal(live.averages.presenca_auxilios, 7.5);
+    assert.equal(live.averages.comprometimento_eventos, 6);
+    assert.equal(live.final_note, 7.9);
+    assert.equal(live.approved, 1);
+    assert.equal(live.reproved, 1);
+    assert.equal(live.pending, 2);
+    assert.equal(live.received_sheets, 3);
+    assert.equal(live.status, 'Reprovado');
+    assert.equal(service.closeSemesterForTurmas([turma.id], 'test').successes.length, 1);
+    assert.equal(service.getCandidatesByTurma(turma.id)[0].status, 'Bolsista');
+    assert.deepEqual(service.getEvaluatorScores(evaluator.id, turma.id), {});
+
+    const history = service.getEvaluationHistory().find(item => item.turma_id === turma.id);
+    const recorded = service.getEvaluationHistoryReport(history.id).results[0];
+    assert.equal(recorded.individual_evaluations[evaluator.id].enteredScores.presenca_auxilios, 8);
+    assert.deepEqual(recorded.individual_evaluations[partial.id].enteredScores, { comprometimento_eventos: 6, deslocamento_cavalheiro: 9 });
+    assert.equal(recorded.individual_evaluations[partial.id].finalNote, 1.6);
+    assert.equal(recorded.individual_evaluations[partial.id].isApproved, false);
+    assert.equal(recorded.individual_evaluations[auxiliary.id].finalNote, null);
+    assert.deepEqual(recorded.individual_evaluations[blank.id].enteredScores, {});
+    assert.equal(recorded.individual_evaluations[blank.id].finalNote, null);
+    assert.deepEqual(recorded.averages, live.averages);
+    assert.equal(recorded.final_note, live.final_note);
+    assert.equal(recorded.approved, live.approved);
+    assert.equal(recorded.reproved, live.reproved);
+    assert.equal(recorded.pending, live.pending);
+    assert.equal(recorded.status, live.status);
+});
+
+test('a technical score left blank can still yield a favorable vote at 7.0', () => {
+    const { turma, candidate } = createTurmaWithCandidate('90%');
+    service.generateSessionCode(turma.id);
+    const evaluator = service.getOrCreateEvaluator('limiar-' + turma.id);
+    service.touchEvaluatorForSession(evaluator.id, turma.id);
+    const grades = Object.fromEntries(getCriteriaFor(candidate.gender)
+        .filter(criterion => criterion !== 'conducao')
+        .map(criterion => [`${candidate.id}_${criterion}`, '8']));
+    service.saveScores(evaluator.id, grades, turma.id);
+
+    const result = service.getResultsReport(turma.id, { includeExportScores: true }).results[0];
+    const individual = result.individual_evaluations[evaluator.id];
+    assert.equal(individual.finalNote, 7);
+    assert.equal(individual.isApproved, true);
+    assert.equal(Object.hasOwn(individual.enteredScores, 'conducao'), false);
+    assert.deepEqual([result.approved, result.reproved, result.pending], [1, 0, 0]);
+    assert.equal(result.status, 'Aprovado');
 });

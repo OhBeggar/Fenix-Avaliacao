@@ -1,0 +1,18 @@
+<div class="socials">
+  <% for (const card of socialCards) { %>
+    <% const counts = formatSocialCounts(socialMetrics, card.id); %>
+    <a class="social" data-network="<%= card.id %>" href="<%= card.href %>" target="_blank" rel="noopener">
+      <span class="fenix-social-card-heading">
+        <span class="fenix-social-icon"><svg aria-hidden="true"><use href="/fenix-symbols.svg#<%= card.id %>"></use></svg></span>
+        <span class="social-tag"><%= card.label %></span>
+      </span>
+      <span class="social-handle"><%= card.handle %></span>
+      <span class="social-numbers"><% if (counts.length) { -%>
+        <% for (const [index, count] of counts.entries()) { -%>
+          <% if (index > 0) { %> · <% } %><strong><%= count.value %></strong> <%= count.label %>
+        <% } -%>
+      <% } else { %><%= card.description %><% } %></span>
+      <span class="social-go" aria-hidden="true">↗</span>
+    </a>
+  <% } %>
+</div>

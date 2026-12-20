@@ -9,6 +9,7 @@ __pycache__/
 
 evaluations.db
 evaluations.db-*
+/dados/galeria/
 *.sqlite
 *.sqlite3
 
@@ -27,3 +28,14 @@ yarn-error.log*
 # Runtime e estado local do PM2
 .runtime/
 .pm2/
+
+# Interfaces compiladas pelo Vite
+/static/app-svelte/
+/static/evaluation-svelte/
+/static/audicao-offline/assets/
+
+# Saidas locais de teste e material de rascunho
+/output/
+/_preview/
+/.codex-attachments/
+/.tmp-seasonal-review/

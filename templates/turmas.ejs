@@ -15,47 +15,95 @@
       } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="/home.css">
-    <link rel="stylesheet" href="/turmas.css">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/theme-switch.css?v=1">
+    <link rel="stylesheet" href="/home.css?v=8">
+    <link rel="stylesheet" href="/cinematic-backdrop.css?v=4">
+    <link rel="stylesheet" href="/turmas.css?v=wordmark-motion">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+    <link rel="stylesheet" href="/avatar.css?v=3">
+    <script src="/avatar.js?v=2" defer></script>
+    <script src="/email-prompt.js?v=2" defer></script>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
 </head>
-<body>
+<body class="turmas-portal cinematic-backdrop">
     <% const availableEvaluationTurmas = typeof activeEvaluationTurmas !== 'undefined' ? activeEvaluationTurmas : []; %>
-    <div class="turmas-container">
-        <header class="turmas-header">
-            <div style="display:flex; gap:12px; align-items:center; justify-content:center; margin-bottom: 8px;">
-                <img src="/images/fenix-app.png?v=2" alt="Icon" style="height: 40px; width: auto;">
-                <div>
+    <header class="turmas-portal-header">
+            <div class="turmas-portal-bar">
+                <div class="turmas-portal-brand">
+                    <img src="/assets/marca/fenix-app.png?v=2" width="34" height="34" alt="Centro de Danças Fênix">
+                    <span class="turmas-portal-wordmark" aria-label="Avali">avali<span aria-hidden="true">.</span></span>
+                </div>
+                <button
+                    type="button"
+                    id="globalEvaluationButton"
+                    class="global-evaluation-button <%= availableEvaluationTurmas.length === 0 ? 'is-idle' : '' %>"
+                    <%= availableEvaluationTurmas.length === 0 ? 'disabled' : '' %>>
+                    <span><%= availableEvaluationTurmas.length === 0 ? 'Aguardando avaliação' : 'Entrar na avaliação' %></span>
+                    <% if (availableEvaluationTurmas.length > 0) { %>
+                        <strong><%= availableEvaluationTurmas.length %></strong>
+                    <% } %>
+                </button>
+                <div class="turmas-portal-actions">
+                    <%- include('partials/theme-switch', { extraClass: 'turmas-theme-fallback' }) %>
+                <%
+                    const profilePhotoVersion = typeof photoVersion !== 'undefined' ? photoVersion : null;
+                    const profileTeacherId = typeof evaluatorId !== 'undefined' ? evaluatorId : '';
+                    const profileInitial = String(evaluatorName || '?').trim().charAt(0).toUpperCase() || '?';
+                    const profileHasEmail = typeof hasEmail !== 'undefined' ? Boolean(hasEmail) : true;
+                    const profileNeedsEmail = typeof needsEmailPrompt !== 'undefined' ? Boolean(needsEmailPrompt) : false;
+                %>
+                <div class="profile" id="profileRoot"
+                     data-teacher-id="<%= profileTeacherId %>"
+                     data-initial="<%= profileInitial %>"
+                     data-has-email="<%= profileHasEmail ? '1' : '0' %>"
+                     data-needs-email="<%= profileNeedsEmail ? '1' : '0' %>"
+                     data-csrf="<%= csrfToken %>">
+                    <button type="button" class="turmas-profile-trigger" id="profileButton"
+                            aria-expanded="false" aria-controls="profileMenu" aria-label="Perfil de <%= evaluatorName %>">
+                        <span class="profile-avatar" aria-hidden="true">
+                            <% if (profilePhotoVersion) { %>
+                                <img src="/teacher/foto/<%= profileTeacherId %>?v=<%= encodeURIComponent(profilePhotoVersion) %>" alt="">
+                            <% } else { %>
+                                <span><%= profileInitial %></span>
+                            <% } %>
+                        </span>
+                        <span class="turmas-profile-name"><%= evaluatorName %></span>
+                        <span class="turmas-profile-chevron" aria-hidden="true"></span>
+                    </button>
+                    <div class="profile-menu" id="profileMenu" hidden>
+                        <button type="button" id="profileChoose"><span><%= profilePhotoVersion ? 'Trocar foto' : 'Adicionar foto' %></span></button>
+                        <button type="button" id="profileRemove" class="danger" <%= profilePhotoVersion ? '' : 'hidden' %>>Remover foto</button>
+                        <button type="button" id="profileEmail"><%= profileHasEmail ? 'Alterar e-mail de recuperação' : 'Cadastrar e-mail de recuperação' %></button>
+                    </div>
+                    <input type="file" id="profileFile" accept="image/jpeg,image/png,image/webp" hidden>
+                </div>
+                    <form class="turmas-logout" action="/teacher/logout" method="POST">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="fenix-logout"><span>Sair</span></button>
+                    </form>
+                </div>
+            </div>
+    </header>
+    <main class="turmas-container">
+        <div class="turmas-overview">
+        <div class="turmas-header">
+            <div class="turmas-head">
+                <div class="turmas-head-text">
                     <span class="eyebrow">Bem-vindo, <%= evaluatorName %></span>
                     <h1>Selecione a Turma</h1>
                 </div>
             </div>
-            <p class="intro">Acesse a sala da turma para ver os alunos. Use “Entrar na avaliação” com o PIN do admin quando a audição estiver liberada.</p>
-        </header>
-
-        <div class="turmas-topbar">
-            <form action="/teacher/logout" method="POST" style="margin:0;">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="ghost-link" style="padding:8px 16px;">Sair</button>
-            </form>
-            <button
-                type="button"
-                id="globalEvaluationButton"
-                class="global-evaluation-button <%= availableEvaluationTurmas.length === 0 ? 'is-idle' : '' %>"
-                <%= availableEvaluationTurmas.length === 0 ? 'disabled' : '' %>>
-                <span><%= availableEvaluationTurmas.length === 0 ? 'Aguardando avaliação' : 'Entrar na avaliação' %></span>
-                <% if (availableEvaluationTurmas.length > 0) { %>
-                    <strong><%= availableEvaluationTurmas.length %></strong>
-                <% } %>
-            </button>
+            <p class="intro">Acesse a sala da turma para ver os alunos. Quando a audição estiver liberada, use “Entrar na avaliação” com o PIN da Secretaria.</p>
         </div>
 
         <% if (typeof message !== 'undefined' && message) { %>
             <div class="message error" style="margin-bottom:18px;"><%= message %></div>
         <% } %>
+        </div>
 
         <% if (turmas.length === 0) { %>
             <div class="empty-state">
@@ -63,7 +111,7 @@
             </div>
         <% } else { %>
             <div class="turmas-grid">
-                <% turmas.forEach(t => { %>
+                <% turmas.toSorted((a, b) => Number(b.isResponsible) - Number(a.isResponsible)).forEach(t => { %>
                     <div
                         class="turma-card"
                         role="button"
@@ -77,14 +125,14 @@
                         </div>
                         <div class="turma-card-footer">
                             <span class="turma-badge <%= t.hasActiveEvaluation ? 'is-active' : '' %>">
-                                <%= t.hasActiveEvaluation ? 'Avaliação liberada' : 'Disponível' %>
+                                <%= t.hasActiveEvaluation ? 'Audição liberada' : 'Disponível' %>
                             </span>
                         </div>
                     </div>
                 <% }) %>
             </div>
         <% } %>
-    </div>
+    </main>
 
     <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
     <!-- Biometria: link discreto no rodapé + janela (aviso único após o login e gerenciamento) -->
@@ -108,6 +156,7 @@
         </div>
     </div>
     <% } %>
+    <%- include('partials/cinematic-wordmark', { positionClass: 'turmas-backdrop-signature' }) %>
 
     <!-- Modal de PIN da Avaliação -->
     <div class="modal-backdrop" id="evaluationModal">
@@ -348,7 +397,7 @@
                 const badge = card.querySelector('.turma-badge');
                 if (badge) {
                     badge.classList.add('is-active');
-                    badge.textContent = 'Avaliação liberada';
+                    badge.textContent = 'Audição liberada';
                 }
             }
             function markTurmaIdle(turmaId) {
@@ -422,7 +471,7 @@
         });
     })();
     </script>
-    <script src="/theme.js"></script>
-    <script src="/back.js"></script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
 </body>
 </html>

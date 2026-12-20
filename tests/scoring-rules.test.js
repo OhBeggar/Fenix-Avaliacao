@@ -20,6 +20,40 @@ test('isPresenceEligible enforces the 80 percent rule', () => {
     assert.equal(isPresenceEligible(79.99), false);
 });
 
+test('simulação com médias de uma casa decimal acompanha o arredondamento da nota oficial', async () => {
+    const { calculateExample } = await import('../static/jornada-simulador.mjs');
+    assert.deepEqual(calculateExample(8, 8, 7.6), { weighted: 7.76, final: 7.8 });
+    assert.deepEqual(calculateExample(6.5, 7, 7), { weighted: 6.95, final: 7 });
+    assert.deepEqual(calculateExample(6.4, 7, 7), { weighted: 6.94, final: 6.9 });
+
+    for (const commitment of [0, 6.4, 6.5, 8, 9.7, 10]) {
+        for (const posture of [0, 1, 6.8, 7.1, 8, 10]) {
+            for (let tenths = 0; tenths <= 100; tenths++) {
+                const technique = tenths / 10;
+                const grades = {
+                    presenca_auxilios: commitment, comprometimento_eventos: commitment,
+                    floreio_dama: posture, abraco_postura: posture, equilibrio: posture,
+                    passos: technique, ritmo: technique, corpo_ritmo: technique,
+                    conducao: technique, musicalidade: technique,
+                };
+                assert.equal(calculateExample(commitment, posture, technique).final, calculateFinalNote(grades, 'floreio_dama'));
+            }
+        }
+    }
+});
+
+test('simulador distingue banca vazia, empate e maioria até 50 avaliadores', async () => {
+    const { getSimulatedPanel } = await import('../static/jornada-simulador.mjs');
+    assert.deepEqual(getSimulatedPanel(0, 0), { majority: null, hasMajority: null });
+    for (let total = 1; total <= 50; total++) {
+        for (let favorable = 0; favorable <= total; favorable++) {
+            const panel = getSimulatedPanel(total, favorable);
+            assert.equal(panel.majority, Math.floor(total / 2) + 1);
+            assert.equal(panel.hasMajority, determineResultStatus(7, favorable, total) === 'Aprovado');
+        }
+    }
+});
+
 test('calculateTotalPoints matches the weighting model', () => {
     const scoreMap = {
         presenca_auxilios: 10,
@@ -78,6 +112,22 @@ test('calculateFinalNote ignores missing technical scores as zero', () => {
 
     assert.equal(calculateTotalPoints(scoreMap, 'floreio_dama'), 35);
     assert.equal(calculateFinalNote(scoreMap, 'floreio_dama', 0), 1.4);
+});
+
+test('calculateFinalNote arredonda para cima quando a nota cai exatamente no meio décimo', () => {
+    const scores = {
+        presenca_auxilios: 2,
+        comprometimento_eventos: 1,
+        deslocamento_cavalheiro: 2,
+        abraco_postura: 1,
+        equilibrio: 1,
+        passos: 9,
+        ritmo: 9,
+        corpo_ritmo: 9,
+        conducao: 9,
+        musicalidade: 9,
+    };
+    assert.equal(calculateFinalNote(scores, 'deslocamento_cavalheiro'), 6);
 });
 
 test('determineResultStatus requires final note and majority approval', () => {

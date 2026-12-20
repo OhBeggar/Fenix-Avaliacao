@@ -1,0 +1,118 @@
+<% const gallerySort = typeof order === 'undefined' ? 'decrescente' : order;
+   const galleryQuery = gallerySort === 'crescente' ? '?ordem=crescente' : ''; %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= album ? album.title : 'Galeria de mostras' %> | Centro de Danças Fênix</title>
+  <%- include("partials/public-seo", { title: (album?.title || 'Galeria de mostras') + ' | Centro de Danças Fênix', description: album ? 'Fotos e vídeos da ' + album.title + '. ' + album.date + ', ' + album.venue + '.' : 'Fotos e vídeos das apresentações do Centro de Danças Fênix em Rio Branco.', seo: publicSeo(album ? '/galeria/' + album.slug + '/' : '/galeria/', album ? { image: album.cover.src, imageAlt: album.cover.alt } : {}) }) %>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=20">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/galeria.css?v=ordem-data">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="public-foldable gallery-archive">
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <header class="site-header gallery-site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <img src="/assets/marca/fenix-app.png?v=2" alt="" width="42" height="42">
+        <span><strong>Fênix</strong><small>Centro de Danças</small></span>
+      </a>
+      <div class="gallery-nav">
+        <a class="text-link" href="/#palco">Início</a>
+        <%- include('partials/theme-switch') %>
+      </div>
+    </div>
+  </header>
+
+  <main class="gallery-page" id="conteudo">
+    <% if (!album) { %>
+      <header class="gallery-heading">
+        <h1>Galeria de <em>mostras.</em></h1>
+        <p>Reveja as apresentações do Centro de Danças Fênix em Rio Branco. Escolha uma edição para explorar o acervo.</p>
+      </header>
+      <div class="gallery-order-bar">
+        <button type="button" class="gallery-action" id="gallery-order-trigger" aria-haspopup="dialog" aria-controls="gallery-order-dialog" hidden>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18V6m-4 4 4-4 4 4m6-4v12m-4-4 4 4 4-4"/></svg>
+          Ordenar <small data-order-label><%= gallerySort === 'crescente' ? 'Mais antigos primeiro' : 'Mais recentes primeiro' %></small>
+        </button>
+        <noscript><a class="gallery-link" href="/galeria/<%= gallerySort === 'crescente' ? '' : '?ordem=crescente' %>"><%= gallerySort === 'crescente' ? 'Mostrar mais recentes primeiro' : 'Mostrar mais antigos primeiro' %></a></noscript>
+      </div>
+      <dialog class="gallery-order-dialog" id="gallery-order-dialog" aria-labelledby="gallery-order-title">
+        <form action="/galeria/" method="get">
+          <header class="gallery-order-heading">
+            <h2 id="gallery-order-title">Ordenar por data</h2>
+            <button type="button" class="gallery-action gallery-order-close" aria-label="Fechar ordenação" data-order-close>×</button>
+          </header>
+          <fieldset aria-label="Ordem dos álbuns">
+            <label><input type="radio" name="ordem" value="decrescente" <% if (gallerySort === 'decrescente') { %>checked<% } %>>
+              <span><strong>Mais recentes primeiro</strong><small>Decrescente</small></span>
+            </label>
+            <label><input type="radio" name="ordem" value="crescente" <% if (gallerySort === 'crescente') { %>checked<% } %>>
+              <span><strong>Mais antigos primeiro</strong><small>Crescente</small></span>
+            </label>
+          </fieldset>
+          <button type="submit" class="gallery-action gallery-order-apply">Aplicar ordem</button>
+        </form>
+      </dialog>
+      <ul class="gallery-albums" data-order="<%= gallerySort %>" aria-label="Álbuns das mostras">
+        <% for (const item of albums) { %>
+          <li data-album-date="<%= item.dateKey ?? '' %>">
+            <a class="gallery-album" href="/galeria/<%= item.slug %>/<%= galleryQuery %>" aria-labelledby="album-<%= item.slug %>">
+              <img src="<%= item.cover.thumbnail || item.cover.src %>" alt="<%= item.cover.alt %>" width="1600" height="900" loading="lazy" decoding="async">
+              <div class="gallery-album-copy">
+                <h2 id="album-<%= item.slug %>"><%= item.title %></h2>
+                <p><%= item.date %></p>
+                <p class="gallery-album-count"><%= item.photoCount %> <%= item.photoCount === 1 ? 'foto' : 'fotos' %><% if (item.videoCount) { %> · <%= item.videoCount %> <%= item.videoCount === 1 ? 'vídeo' : 'vídeos' %><% } %></p>
+                <span class="gallery-link">Ver álbum <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </li>
+        <% } %>
+      </ul>
+    <% } else { %>
+      <header class="gallery-heading">
+        <a class="gallery-action gallery-return" href="/galeria/<%= galleryQuery %>">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5-7 7 7 7m-7-7h18"/></svg>
+          Voltar à galeria
+        </a>
+        <h1><%= album.title %></h1>
+        <p><%= album.date %><br><%= album.venue %></p>
+        <% if (album.videoCount) { %>
+          <a class="gallery-link gallery-channel" href="<%= socialProfiles.find(profile => profile.id === 'youtube').href %>" target="_blank" rel="noopener">Canal oficial no YouTube <span aria-hidden="true">↗</span></a>
+        <% } %>
+      </header>
+      <div id="gallery-app"></div>
+      <div id="gallery-initial">
+        <% if (!album.entries.length) { %><p class="gallery-empty">Este álbum ainda não tem apresentações.</p><% } %>
+        <ul class="gallery-photos" aria-label="Apresentações">
+          <% for (const item of album.entries) { %>
+            <li>
+              <a class="gallery-card" href="<%= item.photos[0]?.src || item.video.href %>">
+                <span class="gallery-card-media">
+                  <img src="<%= item.cover.thumbnail || item.cover.src %>" alt="" width="800" height="450" loading="lazy" decoding="async">
+                  <% if (!item.photos.length) { %><span class="gallery-card-play" aria-hidden="true">▶</span><% } %>
+                  <span class="gallery-badge<%= item.photos.length ? '' : ' video-only' %>">
+                    <% if (item.photos.length) { %><%= item.photos.length %> <%= item.photos.length === 1 ? 'foto' : 'fotos' %><% } %>
+                    <% if (item.video) { %><%= item.photos.length ? ' · ' : '' %>1 vídeo<% } %>
+                  </span>
+                </span>
+                <strong><%= item.title %></strong>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+      </div>
+      <script type="application/json" id="gallery-data"><%- safeJson(album.entries) %></script>
+      <script type="module" src="/app-svelte/gallery.js?v=acervo-2"></script>
+    <% } %>
+  </main>
+  <script type="module" src="/gallery-filters.mjs"></script>
+</body>
+</html>

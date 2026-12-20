@@ -1,0 +1,70 @@
+<%
+const isArchived = typeof archived !== 'undefined' && archived;
+const eventSummary = typeof description === 'undefined' ? event.description || event.title : description;
+const initialCountdown = typeof countdown === 'undefined' ? '' : countdown;
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= event.title %> | Centro de Danças Fênix</title>
+  <%- include("partials/public-seo", { title: event.title + ' | Centro de Danças Fênix', description: eventSummary, seo: publicSeo(canonicalUrl, poster ? { image: poster, imageAlt: 'Cartaz de ' + event.title } : {}) }) %>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=20">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/agenda-eventos.css?v=tema-padrao">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <% if (metadata) { %><script type="application/ld+json"><%- safeJson(metadata) %></script><% } %>
+  <script src="/agenda-eventos.js?v=1" defer></script>
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="site-event-page public-foldable">
+  <%- include('partials/public-event-header', { skipLabel: 'Ir para o evento', navHref: '/#eventos', navLabel: 'Início' }) %>
+  <main class="section" id="conteudo">
+    <% if (isArchived) { %><a class="text-link event-detail-back" href="/eventos/arquivo/">← Voltar para o arquivo</a>
+    <% } else { %><a class="text-link event-detail-back" href="/eventos/">← Voltar para a agenda</a><% } %>
+    <article class="site-event-detail">
+      <div class="event-detail-copy">
+        <p class="eyebrow"><%= isArchived ? 'Evento anterior' : 'Evento confirmado' %></p>
+        <h1><%= event.title %></h1>
+        <% if (initialCountdown) { %><p class="event-detail-countdown" data-event-countdown="<%= start %>"><%= initialCountdown %></p><% } %>
+        <dl class="site-event-information">
+          <div><dt>Quando</dt><dd><time datetime="<%= start %>"><%= dateLabel %><% if (isArchived) { %> de <%= event.date.slice(0, 4) %><% } %>, às <%= event.time.replace(':00', 'h') %></time></dd></div>
+          <div><dt>Onde</dt><dd><%= event.venue %></dd></div>
+          <% if (event.price) { %><div><dt>Entrada</dt><dd><%= event.price %></dd></div><% } %>
+        </dl>
+        <% if (event.description) { %><p class="event-detail-description"><%= event.description %></p><% } %>
+        <% if (event.note) { %><p class="event-detail-description"><strong>Observações</strong><br><%= event.note %></p><% } %>
+        <div class="event-detail-actions">
+          <% if (!isArchived) { %><a class="button button-primary" href="/eventos/<%= event.id %>/calendario.ics">Adicionar ao calendário</a><% } %>
+          <button type="button" class="event-utility-button" data-event-share hidden>Compartilhar evento</button>
+        </div>
+        <div data-event-share-link class="event-share-link" hidden>
+          <label>Link do evento<input type="url" readonly></label>
+        </div>
+        <p data-event-share-status role="status" class="event-share-status"></p>
+      </div>
+      <% if (poster) { %>
+        <figure class="event-detail-poster">
+          <a href="<%= poster %>" data-event-poster>
+            <img src="<%= poster %>" alt="Cartaz de <%= event.title %>" decoding="async">
+            <span>Ampliar cartaz <span aria-hidden="true">↗</span></span>
+          </a>
+        </figure>
+      <% } %>
+    </article>
+    <% if (poster) { %>
+      <dialog class="gallery-viewer event-poster-viewer" aria-label="Cartaz de <%= event.title %>">
+        <div class="event-poster-tools">
+          <a href="<%= poster %>" target="_blank" rel="noopener">Abrir cartaz original <span aria-hidden="true">↗</span></a>
+          <button type="button" data-close-poster aria-label="Fechar cartaz">×</button>
+        </div>
+        <img alt="Cartaz de <%= event.title %>" data-full-poster>
+      </dialog>
+    <% } %>
+  </main>
+</body>
+</html>

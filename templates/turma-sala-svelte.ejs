@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sala da Turma | <%= turma.name %></title>
+  <script>
+    try { if (localStorage.getItem('fenix-theme') === 'dark' || (!localStorage.getItem('fenix-theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/turmas.css?v=1">
+  <link rel="stylesheet" href="/adm.css?v=14">
+  <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/app-svelte/style.css?v=sala-da-turma">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="admin-body">
+  <div id="room-app"></div>
+  <script id="room-data" type="application/json"><%- safeJson({ evaluatorName, csrfToken, turma, candidates, attendanceSummary, activeSession, canManageAttendance, message: message ? { type: typeof messageType === 'undefined' ? 'error' : messageType, text: message } : null }) %></script>
+  <script src="/transitions.js"></script>
+  <script src="/toast.js"></script>
+  <script src="/back.js?v=2"></script>
+  <script type="module" src="/app-svelte/room.js?v=sala-da-turma"></script>
+</body>
+</html>

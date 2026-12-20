@@ -1,40 +1,52 @@
 :root {
-    --brand-red: #8B0D16;
-    --brand-red-dark: #6A0910;
-    --brand-red-deep: #1F0A0D;
-    --brand-gold: #BD9460;
-    --brand-gold-light: #E8D6B8;
-    --page-cream: #FFF8EB;
-    --row-cream: #FFF2D9;
-    --surface: #FFFFFF;
-    --panel: #FFFFFF;
-    --bg: #FFF8EB;
-    --ink: #1F0A0D;
-    --text: #1F0A0D;
-    --muted: #76655D;
-    --line: #D7C2A5;
-    --border: #D7C2A5;
-    --border-soft: #EEE1CD;
-    --primary: #8B0D16;
-    --primary-dark: #6A0910;
-    --primary-light: #F7E8D7;
-    --danger: #8B0D16;
-    --danger-light: #FBE4DD;
-    --success: #567A3B;
-    --success-light: #EAF2DA;
-    --warning: #B87914;
-    --warning-light: #FFF0C8;
-    --info: #7C5A31;
-    --checkbox-accent: #8B0D16;
-    --focus-ring: rgba(139, 13, 22, 0.18);
-    --shadow-sm: 0 1px 2px rgba(31, 10, 13, 0.06);
+    --brand-red: #c43e52;
+    --brand-red-dark: #8e2436;
+    --brand-red-deep: #4a0e0e;
+    --brand-gold: #d8a679;
+    --brand-gold-light: #efcba4;
+    --page-cream: #fbf6f0;
+    --row-cream: #f5eae0;
+    --surface: #ffffff;
+    --panel: #ffffff;
+    --bg: #fbf6f0;
+    --ink: #2a1614;
+    --text: #2a1614;
+    --muted: #7b6a63;
+    --line: #e8dcd1;
+    --border: #e8dcd1;
+    --border-soft: #f0e7de;
+    --primary: #c43e52;
+    --primary-hover: #8e2436;
+    --primary-dark: #8e2436;
+    --primary-light: #fbeaec;
+    --danger: #c0303f;
+    --danger-light: #fbe7e9;
+    --success: #2f7d5c;
+    --success-light: #e4f2ea;
+    --warning: #a8712a;
+    --warning-light: #faf0e0;
+    --info: #7b6a63;
+    --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+    --crimson: #4a0e0e;
+    --gold: #d8a679;
+    --checkbox-accent: #c43e52;
+    --focus-ring: rgba(196, 62, 82, 0.18);
+
+    --font-ui: "Jost", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-script: "Pinyon Script", "Snell Roundhand", cursive;
+    --font-mono: "SF Mono", ui-monospace, Consolas, monospace;
+
+    --shadow-sm: 0 1px 2px rgba(42, 22, 20, 0.06);
     --shadow: 0 10px 26px rgba(79, 35, 20, 0.10);
     --shadow-md: 0 16px 34px rgba(79, 35, 20, 0.14);
-    --shadow-lg: 0 24px 54px rgba(31, 10, 13, 0.18);
-    --radius-sm: 8px;
-    --radius: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 20px;
+    --shadow-lg: 0 24px 54px rgba(42, 22, 20, 0.18);
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
     --sidebar-width: 272px;
 }
 
@@ -50,7 +62,7 @@ body,
 .admin-body {
     margin: 0;
     min-height: 100vh;
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-ui);
     color: var(--ink);
     background:
         radial-gradient(circle at top left, rgba(189, 148, 96, 0.20), transparent 32rem),
@@ -96,7 +108,7 @@ h1,
 h2,
 h3 {
     color: var(--ink);
-    font-weight: 850;
+    font-weight: 400;
     line-height: 1.1;
     letter-spacing: 0;
 }
@@ -478,7 +490,7 @@ h3 {
   gap: 8px;
   padding: 12px 16px;
   color: #713f12;
-  background: #fef3c7;
+  background: #faf0e0;
   border: 1px solid #f59e0b;
   border-radius: var(--radius);
   font-weight: 750;
@@ -880,7 +892,7 @@ button.danger:hover {
 }
 
 .pin-hero strong {
-    font-family: "SF Mono", Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: clamp(3rem, 8vw, 5rem);
     line-height: 0.95;
     letter-spacing: 0.12em;
@@ -919,7 +931,7 @@ button.danger:hover {
     background: #FFF9EE;
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-sm);
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .quick-action:hover {
@@ -1007,27 +1019,6 @@ button.danger:hover {
     align-content: start; /* Impede que os cards estiquem se houver poucos */
 }
 
-/* Custom scrollbar para as grids */
-.turmas-grid::-webkit-scrollbar,
-.person-grid::-webkit-scrollbar,
-.management-grid::-webkit-scrollbar,
-.presence-grid::-webkit-scrollbar {
-    width: 6px;
-}
-.turmas-grid::-webkit-scrollbar-track,
-.person-grid::-webkit-scrollbar-track,
-.management-grid::-webkit-scrollbar-track,
-.presence-grid::-webkit-scrollbar-track {
-    background: transparent;
-}
-.turmas-grid::-webkit-scrollbar-thumb,
-.person-grid::-webkit-scrollbar-thumb,
-.management-grid::-webkit-scrollbar-thumb,
-.presence-grid::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-}
-
 .turma-card,
 .person-card,
 .management-card,
@@ -1066,7 +1057,7 @@ button.danger:hover {
     gap: 12px;
     color: var(--muted);
     font-size: 0.78rem;
-    font-weight: 850;
+    font-weight: 400;
     text-transform: uppercase;
 }
 
@@ -1094,10 +1085,18 @@ button.danger:hover {
 .card-link {
     margin-top: auto;
     color: var(--brand-red);
-    font-weight: 850;
+    font-weight: 400;
+}
+
+.avatar-chip img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .avatar-chip {
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1127,7 +1126,7 @@ button.danger:hover {
     gap: 10px;
     padding: 10px 12px;
     border-radius: var(--radius-sm);
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .presence-score strong {
@@ -1257,7 +1256,7 @@ tr:hover td {
 .scores-table input {
     max-width: 140px;
     text-align: center;
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .module-footer {
@@ -1281,7 +1280,7 @@ tr:hover td {
     border: 1px solid var(--border-soft);
     border-radius: 999px;
     font-size: 0.78rem;
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .status-chip.present,
@@ -1312,7 +1311,7 @@ tr:hover td {
 .empty-state p:first-child {
     margin-bottom: 6px;
     color: var(--ink);
-    font-weight: 850;
+    font-weight: 400;
 }
 
 /* ===== LEGACY ACCORDION / ATTENDANCE COMPAT ===== */
@@ -1342,6 +1341,51 @@ tr:hover td {
     padding: 0 20px 20px;
 }
 
+/* Inspirado no botão de catraco em https://uiverse.io/catraco/fluffy-quail-74. */
+.attendance-toggle-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--accent-hover);
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    transition: transform 300ms, fill 300ms;
+}
+
+.attendance-toggle-icon path {
+    transform-origin: center;
+    transition: transform 300ms;
+}
+
+.admin-accordion[open] > .accordion-summary > .attendance-toggle-icon path {
+    transform: rotate(45deg);
+}
+
+@media (hover: hover) {
+    .accordion-summary:hover > .attendance-toggle-icon {
+        fill: var(--primary-light);
+        transform: rotate(90deg);
+    }
+}
+
+.accordion-summary:focus-visible > .attendance-toggle-icon {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 50%;
+}
+
+.accordion-summary:active > .attendance-toggle-icon {
+    fill: var(--primary-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .accordion-summary > .attendance-toggle-icon,
+    .attendance-toggle-icon path {
+        transition: none;
+    }
+}
+
 .accordion-indicator {
     display: inline-flex;
     align-items: center;
@@ -1353,7 +1397,7 @@ tr:hover td {
     border: 1px solid var(--border-soft);
     border-radius: 999px;
     font-size: 0;
-    font-weight: 850;
+    font-weight: 400;
 }
 
 .accordion-indicator::before {
@@ -1581,20 +1625,6 @@ code {
     border-radius: 6px;
 }
 
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #D6B98E;
-    border-radius: 999px;
-}
-
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1100px) {
     .admin-app {
@@ -1634,7 +1664,7 @@ code {
         position: fixed;
         inset: 0;
         z-index: 30;
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(42, 22, 20, 0.45);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s;
@@ -1796,6 +1826,27 @@ code {
         border-radius: var(--radius);
     }
 
+    /* Titulo do topbar: no mobile fica so o nome da pagina, com espaco. */
+    .admin-topbar > div:first-of-type .breadcrumb {
+        display: none;
+    }
+
+    .admin-topbar > div:first-of-type h1 {
+        font-size: 1.35rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Botoes do topo mais compactos para sobrar largura ao titulo. */
+    .topbar-actions .ghost-link,
+    .topbar-actions button {
+        padding: 4px 9px !important;
+        font-size: .72rem !important;
+        min-height: 30px !important;
+    }
+
     .sidebar-nav {
         grid-template-columns: 1fr 1fr;
     }
@@ -1871,12 +1922,12 @@ html[data-theme="dark"] .sidebar-toggle span {
     padding: 0;
     max-width: 440px;
     width: calc(100% - 32px);
-    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    box-shadow: 0 20px 40px rgba(42, 22, 20, 0.2);
     background: #fff;
 }
 
 .admin-modal::backdrop {
-    background: rgba(15, 23, 42, 0.45);
+    background: rgba(42, 22, 20, 0.45);
     backdrop-filter: blur(2px);
 }
 
@@ -1901,7 +1952,7 @@ html[data-theme="dark"] .sidebar-toggle span {
     font-size: 1.4rem;
     line-height: 1;
     cursor: pointer;
-    color: #94a3b8;
+    color: #a08d84;
     padding: 4px 8px;
 }
 
@@ -1911,14 +1962,14 @@ html[data-theme="dark"] .sidebar-toggle span {
 
 .admin-modal .modal-lead {
     margin: 0 0 12px;
-    color: #334155;
+    color: #3a2a28;
     font-size: 0.95rem;
 }
 
 .admin-modal .modal-checklist {
     margin: 0 0 16px;
     padding-left: 18px;
-    color: #475569;
+    color: #5c4a44;
     font-size: 0.9rem;
 }
 
@@ -1963,7 +2014,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 }
 
 .admin-modal .modal-turmas span {
-    color: #64748b;
+    color: #7b6a63;
     font-size: 0.85rem;
 }
 
@@ -1989,9 +2040,9 @@ html[data-theme="dark"] .sidebar-toggle span {
     min-height: 42px;
     padding: 0 16px;
     border-radius: 999px;
-    border: 1.5px solid #e2e8f0;
+    border: 1.5px solid #e8dcd1;
     background: #fff;
-    color: #334155;
+    color: #3a2a28;
     font-weight: 700;
     cursor: pointer;
 }
@@ -2042,7 +2093,7 @@ html[data-theme="dark"] .sidebar-toggle span {
     line-height: 1;
     padding: 0 !important;
     border-radius: 8px;
-    color: #64748b;
+    color: #7b6a63;
     opacity: 0.85;
     display: inline-flex !important;
     align-items: center;
@@ -2052,7 +2103,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 
 .toggle-password:hover {
     opacity: 1;
-    background: rgba(15, 23, 42, 0.06) !important;
+    background: rgba(42, 22, 20, 0.06) !important;
     transform: translateY(-50%) !important;
     box-shadow: none !important;
 }
@@ -2062,7 +2113,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 }
 
 .toggle-password.is-visible {
-    color: #0d9488;
+    color: #c43e52;
 }
 
 /* ===== ABAS DO ADMIN ===== */
@@ -2118,7 +2169,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 
 .close-semester-card p {
     margin: 0 0 16px;
-    color: #475569;
+    color: #5c4a44;
     font-size: 0.92rem;
     line-height: 1.45;
 }
@@ -2147,7 +2198,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 .close-semester-card .btn-close-semester.is-disabled,
 .close-semester-card .btn-close-semester:disabled {
     background: #e7e0d6;
-    color: #94a3b8;
+    color: #a08d84;
     cursor: not-allowed;
     box-shadow: none;
 }
@@ -2155,7 +2206,7 @@ html[data-theme="dark"] .sidebar-toggle span {
 .close-semester-card .hint-mini {
     margin: 10px 0 0;
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: #a08d84;
 }
 
 @media (max-width: 900px) {
@@ -2197,15 +2248,15 @@ html.dark {
   --surface: #0a0a0a;
   --surface-2: #111111;
   --panel: #0a0a0a;
-  --text: #f5f0eb;
-  --ink: #f5f0eb;
-  --text-muted: #a89f98;
-  --muted: #a89f98;
+  --text: #f3e5d8;
+  --ink: #f3e5d8;
+  --text-muted: #bcaea3;
+  --muted: #bcaea3;
   --border: rgba(255, 255, 255, 0.08);
   --line: rgba(255, 255, 255, 0.08);
   --border-soft: rgba(255, 255, 255, 0.06);
-  --accent: #c43c3c;
-  --accent-hover: #e04a4a;
+  --accent: #c43e52;
+  --accent-hover: #fa919d;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.6);
@@ -2571,7 +2622,7 @@ html.dark .admin-body {
 
 [data-theme="dark"] .kpi-icon {
   background: rgba(196, 60, 60, 0.15);
-  color: #f5f0eb;
+  color: #f3e5d8;
   border-color: rgba(196, 60, 60, 0.3);
 }
 
@@ -2676,7 +2727,7 @@ html.dark .admin-body {
   background: linear-gradient(
     90deg,
     #8b1e1e 0%,
-    #c43c3c 50%,
+    #c43e52 50%,
     #8b1e1e 100%
   );
   opacity: 0.9;
@@ -2870,45 +2921,6 @@ body.dark .badge-atencao {
   line-height: 1.4;
 }
 
-/* ---------- 5. Scrollbar discreta ---------- */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(139, 30, 30, 0.35) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: rgba(139, 30, 30, 0.35);
-  border-radius: 99px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 30, 30, 0.55);
-}
-
-[data-theme="dark"] *,
-body.dark * {
-  scrollbar-color: rgba(196, 60, 60, 0.4) transparent;
-}
-
-[data-theme="dark"] *::-webkit-scrollbar-thumb,
-body.dark *::-webkit-scrollbar-thumb {
-  background: rgba(196, 60, 60, 0.4);
-}
-
-[data-theme="dark"] *::-webkit-scrollbar-thumb:hover,
-body.dark *::-webkit-scrollbar-thumb:hover {
-  background: rgba(196, 60, 60, 0.6);
-}
-
 /* ---------- 6. KPI / números do dashboard ---------- */
 .kpi-value,
 .stat-value,
@@ -3045,7 +3057,7 @@ dialog::before {
   display: block;
   height: 3px;
   width: 100%;
-  background: linear-gradient(90deg, #8b1e1e 0%, #c43c3c 50%, #8b1e1e 100%);
+  background: linear-gradient(90deg, #8b1e1e 0%, #c43e52 50%, #8b1e1e 100%);
 }
 
 .admin-modal .modal-header {
@@ -3264,7 +3276,19 @@ body.dark .assign-option span {
 
 .admin-accordion[open] .accordion-indicator,
 .accordion-summary[aria-expanded="true"] .accordion-indicator {
-  transform: rotate(180deg);
+  transform: none;
+}
+
+/* Ao abrir, so o "+" vira "x" e o rotulo passa a "Fechar".
+   Antes o elemento inteiro girava 180 graus e invertia o texto. */
+.admin-accordion[open] .accordion-indicator::before,
+.accordion-summary[aria-expanded="true"] .accordion-indicator::before {
+  transform: rotate(45deg);
+}
+
+.admin-accordion[open] .accordion-indicator::after,
+.accordion-summary[aria-expanded="true"] .accordion-indicator::after {
+  content: "Fechar";
 }
 
 .aluno-row {
@@ -3315,7 +3339,7 @@ body.dark .aluno-row:hover {
 
 .status-dot.live,
 .status-dot.danger {
-  background: #c43c3c;
+  background: #c43e52;
   box-shadow: 0 0 0 4px rgba(196, 60, 60, 0.2);
   animation: pulseRed 2s infinite ease-in-out;
 }
@@ -3607,7 +3631,7 @@ body.dark .table-wrap {
 [data-theme="dark"] th,
 body.dark th {
   background: #111111 !important;
-  color: #c43c3c !important;
+  color: #c43e52 !important;
   border-bottom-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -3627,7 +3651,7 @@ body.dark tr:hover td {
 body.dark .scores-table input {
   background: #141414;
   border-color: rgba(255, 255, 255, 0.12);
-  color: #f5f0eb;
+  color: #f3e5d8;
 }
 
 /* ---------- Fix 2: Aluno list row layout & names ---------- */
@@ -3667,7 +3691,7 @@ body.dark .scores-table input {
 
 [data-theme="dark"] .aluno-nome,
 body.dark .aluno-nome {
-  color: #f5f0eb !important;
+  color: #f3e5d8 !important;
 }
 
 .aluno-meta {
@@ -3705,7 +3729,7 @@ body.dark .empty-state {
 
 [data-theme="dark"] .empty-state strong,
 body.dark .empty-state strong {
-  color: #f5f0eb !important;
+  color: #f3e5d8 !important;
 }
 
 [data-theme="dark"] .empty-state span,
@@ -3834,4 +3858,122 @@ body.dark .admin-modal .pin-hero strong {
   transform: none;
   box-shadow: none;
   opacity: 1;
+}
+
+
+/* TITULO DISPLAY DO PAINEL ---------------------------------------- */
+.admin-shell h1,
+.admin-header h1,
+.admin-page-title,
+h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -.01em;
+}
+
+/* Avisos no cadastro de professores */
+.field-hint {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.pending-note {
+    margin-top: 4px;
+    color: var(--brand-gold);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.bulk-candidates fieldset {
+    display: grid;
+    gap: 10px;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
+}
+
+.bulk-name-hint,
+.bulk-feedback {
+    margin: 0;
+    color: var(--muted);
+    font-size: .88rem;
+}
+
+.bulk-feedback:empty {
+    display: none;
+}
+
+.bulk-preview {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2, var(--panel));
+}
+
+.bulk-preview[hidden],
+.bulk-preview button[hidden] {
+    display: none;
+}
+
+.bulk-preview h4,
+.bulk-preview p,
+.bulk-preview ul {
+    margin: 0;
+}
+
+.bulk-preview h4 {
+    scroll-margin-top: 8rem;
+}
+
+.bulk-preview ul {
+    list-style: none;
+    padding: 0;
+    max-block-size: 18rem;
+    overflow: auto;
+}
+
+.bulk-preview li {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.bulk-preview li span {
+    color: var(--muted);
+}
+
+.bulk-preview .bulk-skipped span {
+    color: var(--accent);
+}
+
+/* A marca é fixa no fundo do painel, inclusive ao trocar de aba. */
+body.admin-dashboard-body.cinematic-backdrop {
+    background: var(--bg);
+}
+
+.admin-dashboard-body.cinematic-backdrop :is(.admin-app, .admin-main) {
+    background: transparent;
+}
+
+.admin-dashboard-body.cinematic-backdrop::before,
+.admin-dashboard-body.cinematic-backdrop::after {
+    z-index: -2;
+}
+
+.admin-backdrop-signature {
+    position: fixed;
+    inset: auto 0 calc(clamp(16px, 3svh, 36px) + env(safe-area-inset-bottom));
+    z-index: -1;
+    padding-inline: 14px;
+    user-select: none;
 }

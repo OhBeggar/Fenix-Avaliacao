@@ -13,14 +13,18 @@
       } catch (error) {}
     })();
     </script>
-    <link rel="stylesheet" href="/theme.css?v=3">
-    <link rel="stylesheet" href="/home.css?v=5">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/home.css?v=8">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
 </head>
-<body>
+<body class="login-body">
     <main class="container">
         <div class="header-logo">
-            <img src="/images/fenix.svg?v=2" alt="Logo Fênix" class="logo">
+            <img src="/assets/marca/fenix-app.png?v=2" alt="Logo Fênix" class="logo">
         </div>
         <div class="eyebrow">Acesso de professores</div>
         <h1>Esqueci a senha</h1>
@@ -51,10 +55,10 @@
 
         <div class="actions">
             <a href="/avaliacao/redefinir-senha" class="action-link">Já tenho o código</a>
-            <a href="/avaliacao" class="action-link">Voltar para o login</a>
+            <a href="/avaliacao" class="action-link fenix-back">Voltar para o login</a>
         </div>
     </main>
     <script src="/toast.js"></script>
-    <script src="/theme.js"></script>
+    <script src="/theme.js?v=2"></script>
 </body>
 </html>

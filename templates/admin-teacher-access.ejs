@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Credencial temporária | Secretaria Fênix</title>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/home.css?v=8">
+  <script defer src="/theme.js?v=4"></script>
+  <style>
+    .access-ticket { width: min(32rem, 100%); }
+    .access-ticket, .access-ticket :is(.header-logo, .eyebrow, h1, .card) { animation: none; }
+    .access-ticket .card { padding: clamp(16px, 4vw, 28px); }
+    .access-ticket h2 { margin: 0; font-size: 1.35rem; }
+    .access-ticket p { margin: 0; }
+    .access-ticket code { display: block; padding: 12px; text-align: center; font-size: clamp(1rem, 4vw, 1.25rem); overflow-wrap: anywhere; user-select: all; }
+    .access-ticket a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    @media (vertical-viewport-segments: 2) {
+      body.login-body { justify-content: flex-start; padding-block: 6px; }
+      .access-ticket { margin-block: 0; padding-block: 10px; }
+      .access-ticket .header-logo { margin-bottom: 2px; }
+      .access-ticket .logo { height: 32px; }
+      .access-ticket h1 { margin-block: 4px 9px; font-size: 2rem; }
+      .access-ticket .card { gap: 6px; padding: 8px 12px; font-size: .9rem; line-height: 1.4; }
+      .access-ticket code { padding: 5px; }
+    }
+    @media (horizontal-viewport-segments: 2) {
+      body.login-body { width: env(viewport-segment-width 0 0); }
+    }
+  </style>
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="login-body">
+  <main class="container access-ticket">
+    <div class="header-logo"><img src="/assets/marca/fenix-app.png?v=2" alt="Centro de Danças Fênix" class="logo"></div>
+    <p class="eyebrow">Secretaria</p>
+    <h1>Credencial temporária</h1>
+    <section class="card" aria-labelledby="access-teacher">
+      <h2 id="access-teacher"><%= access.name %></h2>
+      <code id="teacher-temporary-password"><%= access.password %></code>
+      <p>Válida até <strong><%= new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Rio_Branco', dateStyle: 'short', timeStyle: 'short' }).format(access.expiresAt) %></strong>, no horário de Rio Branco.</p>
+      <p>Entregue ao professor. A credencial deixa de valer quando ele definir a senha pessoal.</p>
+      <a href="/admin#professores">Voltar para Professores</a>
+    </section>
+  </main>
+</body>
+</html>

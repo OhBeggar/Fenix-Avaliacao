@@ -1,0 +1,666 @@
+@import url('/dobraveis-interno.css');
+
+/* ======================================================================
+   CORES QUE TRANSICIONAM COM O TEMA
+   Registrar as custom properties como <color> e o que permite ao gradiente
+   do body (que nao e animavel por natureza) trocar as paradas de cor com
+   suavidade, em vez de saltar.
+   ====================================================================== */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #fbf6f0; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #f6ede5; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #2a1614; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #7b6a63; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #e8dcd1; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #e8dcd1; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #c43e52; }
+@property --primary { syntax: '<color>'; inherits: true; initial-value: #c43e52; }
+@property --gold { syntax: '<color>'; inherits: true; initial-value: #d8a679; }
+@property --rose { syntax: '<color>'; inherits: true; initial-value: #fa919d; }
+
+html {
+    --theme-shift-duration: 280ms;
+    --ui-label-color: #805030;
+    transition:
+        --bg var(--theme-shift-duration) ease,
+        --panel var(--theme-shift-duration) ease,
+        --surface var(--theme-shift-duration) ease,
+        --surface-2 var(--theme-shift-duration) ease,
+        --ink var(--theme-shift-duration) ease,
+        --muted var(--theme-shift-duration) ease,
+        --line var(--theme-shift-duration) ease,
+        --border var(--theme-shift-duration) ease,
+        --accent var(--theme-shift-duration) ease,
+        --primary var(--theme-shift-duration) ease,
+        --gold var(--theme-shift-duration) ease,
+        --rose var(--theme-shift-duration) ease;
+}
+
+html[data-theme="dark"] { --ui-label-color: #dfb484; }
+
+:where(a, button):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* O corpo herda a transicao dos tokens: o gradiente troca suave. */
+body {
+    transition:
+        background-color var(--theme-shift-duration) ease,
+        color var(--theme-shift-duration) ease,
+        background var(--theme-shift-duration) ease;
+}
+
+/* ==========================================================================
+   CAMADA 3 — IDENTIDADE FÊNIX (sistema interno)
+   Mesma linguagem visual da landing: superficies planas com filete de 1px,
+   cantos vivos, rotulos em versalete espacado, numeros em Cormorant Garamond
+   e acentos em coral, carmim e areia.
+   Carregada depois de theme.css para sobrepor o visual generico de dashboard.
+   ========================================================================== */
+
+/* ---------- superficies: plano + filete ---------- */
+
+.card,
+.panel,
+.kpi-card,
+.stat-card,
+.turma-card,
+.presence-card,
+.professor-card,
+.historico-card,
+.summary-item,
+.quick-panel,
+.live-session-card,
+.close-semester-card,
+.results-header,
+.page-header,
+.turma-hero,
+.infra-badge,
+.admin-header,
+.admin-topbar {
+    box-shadow: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.dark .card,
+[data-theme="dark"] .card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .turma-card,
+[data-theme="dark"] .presence-card,
+[data-theme="dark"] .professor-card,
+[data-theme="dark"] .historico-card,
+[data-theme="dark"] .summary-item,
+[data-theme="dark"] .quick-panel,
+[data-theme="dark"] .live-session-card,
+[data-theme="dark"] .admin-header,
+[data-theme="dark"] .admin-topbar {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+/* cartao principal ganha um filete de areia no topo */
+.kpi-card,
+.turma-card,
+.presence-card,
+.professor-card,
+.historico-card {
+    position: relative;
+    overflow: hidden;
+}
+.kpi-card::before,
+.turma-card::before,
+.presence-card::before,
+.professor-card::before,
+.historico-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--gold) 100%);
+    opacity: .85;
+}
+.kpi-card:hover::before,
+.turma-card:hover::before,
+.presence-card:hover::before,
+.professor-card:hover::before,
+.historico-card:hover::before {
+    opacity: 1;
+}
+
+/* ---------- cartao de login ---------- */
+
+.login-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: none;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+}
+.login-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--gold) 100%);
+}
+.login-card .logo,
+.login-card img.logo {
+    height: 76px;
+    width: auto;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 6px 18px rgba(196, 62, 82, .18));
+}
+.login-card h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -.01em;
+}
+.login-card .eyebrow {
+    color: var(--ui-label-color);
+    letter-spacing: .3em;
+    font-size: .68rem;
+    font-weight: 500;
+}
+
+/* ---------- rotulos em versalete espacado ---------- */
+
+.eyebrow,
+.kicker,
+.panel > h2,
+.section-heading h2,
+.admin-topbar .breadcrumb,
+.page-header .breadcrumb,
+.breadcrumb {
+    font-family: var(--font-ui);
+    font-size: .66rem;
+    font-weight: 500;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: var(--ui-label-color);
+}
+
+label,
+.form-card label,
+.field label {
+    font-family: var(--font-ui);
+    font-size: .68rem;
+    font-weight: 500;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+table th,
+th {
+    font-family: var(--font-ui);
+    font-size: .62rem;
+    font-weight: 500;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ui-label-color);
+}
+
+/* ---------- numeros em Cormorant ---------- */
+
+.kpi-value,
+.stat-value,
+.kpi-card strong,
+.stat-card strong,
+.summary-item b,
+.summary-item strong {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -.01em;
+    line-height: 1;
+}
+
+h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -.01em;
+}
+
+/* ---------- campos: filete, foco coral ---------- */
+
+input,
+textarea,
+select,
+.module-search input,
+.global-search,
+.results-search input,
+.pin-input {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    box-shadow: none;
+    color: var(--ink);
+    transition: border-color .25s ease, background .25s ease;
+}
+input::placeholder,
+textarea::placeholder {
+    color: var(--muted);
+    opacity: .65;
+}
+input:focus,
+textarea:focus,
+select:focus,
+.module-search input:focus,
+.global-search:focus,
+.results-search input:focus,
+.pin-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196, 62, 82, .16);
+    outline: none;
+}
+
+/* ---------- botoes ---------- */
+
+button,
+.btn,
+button[type="submit"],
+.quick-action {
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: .14em;
+}
+button.btn-primary,
+button[type="submit"],
+.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 10px 26px -14px var(--accent);
+}
+button.btn-primary:hover,
+button[type="submit"]:hover,
+.btn-primary:hover {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
+}
+.ghost-link,
+.btn-outline {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+}
+.ghost-link:hover,
+.btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* ---------- tabelas ---------- */
+
+.table-wrap,
+.attendance-table-wrap,
+.admin-table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: none;
+    background: var(--surface);
+}
+table {
+    border-collapse: collapse;
+}
+table tbody td {
+    border-bottom: 1px solid var(--border-soft);
+}
+table tbody tr:hover td {
+    background: rgba(196, 62, 82, .05);
+}
+table thead th {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+}
+
+/* ---------- selos ---------- */
+
+.turma-badge,
+.infra-badge,
+.badge,
+.status-pill {
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: .64rem;
+    font-weight: 500;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+.turma-badge.is-active {
+    border-color: rgba(196, 62, 82, .45);
+    background: rgba(196, 62, 82, .12);
+    color: var(--accent);
+}
+
+/* ---------- barra lateral do admin ---------- */
+
+.admin-body .admin-sidebar {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: none;
+}
+.admin-sidebar .brand-lockup,
+.admin-sidebar .sidebar-nav a,
+.admin-sidebar .sidebar-status strong { color: var(--ink); }
+.admin-sidebar .brand-lockup small,
+.admin-sidebar .sidebar-status small { color: var(--muted); }
+.admin-sidebar .sidebar-status { border-color: var(--line); }
+.admin-sidebar .sidebar-nav .nav-ico { color: var(--accent); }
+.sidebar-nav a {
+    border-radius: var(--radius-sm);
+    letter-spacing: .12em;
+    font-size: .78rem;
+    font-weight: 500;
+}
+.admin-sidebar .sidebar-nav a.is-active {
+    background: rgba(196, 62, 82, .12);
+    color: var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.admin-body .kpi-grid .kpi-card { background: var(--surface); }
+.admin-body .kpi-grid .kpi-card:hover { background: var(--surface-2); }
+.admin-body .live-session-card,
+.admin-body .turma-hero { color: var(--ink); }
+.live-session-card .section-heading.light h2,
+.live-session-card .pin-hero strong,
+.turma-hero h2,
+.turma-hero .hero-metrics strong { color: var(--ink); }
+.live-session-card .section-heading.light .eyebrow,
+.live-session-card .pin-hero span,
+.turma-hero .eyebrow { color: var(--accent-hover); }
+.live-session-card .pin-hero small,
+.live-session-card .light-copy,
+.live-session-card .session-form label,
+.turma-hero p,
+.turma-hero .hero-metrics span { color: var(--muted); }
+.live-session-card .pin-hero strong { text-shadow: none; }
+.live-session-card .session-form select { border-color: var(--line); }
+.turma-hero .hero-metrics article { background: var(--surface-2); border-color: var(--line); min-width: 0; }
+
+/* ---------- switch de tema: refletor de palco / fenix na lua ---------- */
+
+.theme-switch {
+    width: 72px;
+    height: 38px;
+}
+.theme-switch .slider {
+    inset: 0;
+    border-radius: 999px;
+    background: linear-gradient(120deg, var(--gold) 0%, var(--rose) 100%);
+    border: 1px solid transparent;
+    box-shadow: 0 6px 16px -8px rgba(250, 145, 157, .55);
+    transition: background .4s var(--ease), border-color .4s var(--ease), box-shadow .4s var(--ease);
+}
+.theme-switch-input:checked + .slider {
+    background: #120c0c;
+    border-color: rgba(250, 145, 157, .45);
+    box-shadow: 0 0 18px rgba(250, 145, 157, .22);
+}
+.theme-switch .sun-moon {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    background-color: var(--gold-soft);
+    border-radius: 50%;
+    transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), background-color .8s ease;
+}
+.theme-switch-input:checked + .slider .sun-moon {
+    transform: translateX(34px);
+    background-color: rgba(196, 62, 82, .2);
+}
+.theme-switch .sun-moon svg {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+}
+/* Tema claro: o refletor de palco da escola. */
+.fenix-facho {
+    color: #2a1614;
+    opacity: 1;
+    transform: scale(1);
+}
+/* Tema escuro: a lua crescent com a chama da fenix. */
+.fenix-lua {
+    color: var(--rose);
+    opacity: 0;
+    transform: scale(.75);
+}
+.theme-switch-input:checked + .slider .fenix-facho {
+    opacity: 0;
+    transform: scale(.75);
+}
+.theme-switch-input:checked + .slider .fenix-lua {
+    opacity: 1;
+    transform: scale(1);
+}
+/* As estrelas do modelo antigo nao combinam com a marca. */
+.theme-switch .stars { display: none; }
+
+/* ---------- CAMADA DE ILUMINACAO (a varredura do refletor) ---------- */
+
+.light-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    overflow: hidden;
+}
+.flash {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    will-change: opacity, clip-path;
+    /* O segredo da suavidade: blur nas bordas do gradiente, sem corte de tesoura. */
+    filter: blur(12px);
+}
+
+/* --- Tema claro: o refletor abrindo do canto superior direito (onde fica o switch) --- */
+.flash--light {
+    background:
+        radial-gradient(circle at 100% 0%,
+            rgba(255, 251, 236, 1) 0%,
+            rgba(255, 226, 170, .80) 25%,
+            rgba(250, 145, 157, .32) 45%,
+            transparent 70%
+        ),
+        linear-gradient(225deg,
+            rgba(255, 233, 192, .60) 0%,
+            rgba(251, 234, 236, .20) 50%,
+            transparent 80%
+        );
+    clip-path: circle(0% at 100% 0%);
+}
+.flash--light.go {
+    animation: sweepDiagonalLight 1400ms cubic-bezier(.1, .9, .2, 1) forwards;
+}
+@keyframes sweepDiagonalLight {
+    0%   { clip-path: circle(0% at 100% 0%); opacity: 0; }
+    15%  { opacity: 1; }
+    80%  { clip-path: circle(250% at 100% 0%); opacity: .80; }
+    100% { clip-path: circle(250% at 100% 0%); opacity: 0; }
+}
+
+/* --- Tema escuro: o noir subindo do canto inferior esquerdo --- */
+.flash--dark {
+    background:
+        radial-gradient(circle at 0% 100%,
+            rgba(250, 145, 157, .42) 0%,
+            rgba(122, 36, 60, .60) 20%,
+            rgba(28, 14, 16, .96) 60%,
+            rgba(7, 4, 5, 1) 100%
+        ),
+        linear-gradient(45deg,
+            rgba(9, 5, 6, .98) 0%,
+            rgba(36, 24, 25, .80) 40%,
+            transparent 80%
+        );
+    clip-path: circle(0% at 0% 100%);
+}
+.flash--dark.go {
+    animation: sweepDiagonalDark 1400ms cubic-bezier(.1, .9, .2, 1) forwards;
+}
+@keyframes sweepDiagonalDark {
+    0%   { clip-path: circle(0% at 0% 100%); opacity: 0; }
+    15%  { opacity: 1; }
+    80%  { clip-path: circle(250% at 0% 100%); opacity: .90; }
+    100% { clip-path: circle(250% at 0% 100%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { --theme-shift-duration: 0s; }
+    .flash { display: none; }
+}
+
+/* ---------- transicao suave das superficies com o tema ---------- */
+.card, .panel, .kpi-card, .stat-card, .turma-card, .presence-card, .professor-card,
+.historico-card, .summary-item, .quick-panel, .live-session-card, .results-header,
+.page-header, .admin-header, .admin-topbar, .table-wrap, .login-card, .infra-badge,
+.page-shell, .page-note {
+    transition:
+        background-color var(--theme-shift-duration) ease,
+        border-color var(--theme-shift-duration) ease,
+        color var(--theme-shift-duration) ease,
+        box-shadow var(--theme-shift-duration) ease;
+}
+
+/* ---------- cartoes flutuantes (mantem sombra) ---------- */
+
+.admin-modal,
+.modal-card,
+dialog,
+.rules-popover,
+.toast-error {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+/* ---------- exportacoes: PDF na rosa, Excel na areia ---------- */
+
+.btn-pdf {
+    background: var(--primary) !important;
+    color: #fff !important;
+}
+.btn-pdf:hover {
+    background: var(--primary-dark) !important;
+}
+.btn-excel {
+    background: var(--gold) !important;
+    color: #2a1614 !important;
+}
+.btn-excel:hover {
+    background: var(--gold-soft) !important;
+}
+
+/* ---------- pagina do professor: turmas ---------- */
+
+.turmas-container {
+    width: min(1180px, calc(100% - 40px));
+    margin: 40px auto;
+}
+.turmas-header {
+    text-align: center;
+    margin-bottom: 2.4rem;
+}
+.turmas-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    margin-bottom: 1rem;
+}
+.turmas-head-mark {
+    height: 54px;
+    width: auto;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 6px 20px rgba(196, 62, 82, .22));
+}
+.turmas-head-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    text-align: center;
+}
+.turmas-head .eyebrow {
+    display: inline-block;
+    width: fit-content;
+    margin-bottom: .4rem;
+    color: var(--primary);
+    letter-spacing: .1em;
+    font-size: .78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    text-align: center;
+}
+/* O titulo mantem o tratamento da escola (peso forte e cor em gradiente),
+   agora com as cores da marca em vez do indigo antigo. */
+.turmas-head h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-ui);
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.turmas-header .turmas-topbar {
+    margin: 1.6rem 0 0;
+}
+.turmas-header .intro {
+    max-width: 62ch;
+    margin: 0 auto;
+    text-align: center;
+    color: var(--muted);
+}
+.turma-card {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+.turma-card h3 {
+    font-family: var(--font-ui);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+/* O selo da turma volta ao formato da escola: nome curto, sem versalete. */
+.turma-badge {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+}
+/* O titulo da sala mantem a cor em gradiente, como na tela de login e na
+   versao EJS (que herdava esse estilo da home.css). */
+.admin-header h1 {
+    background: linear-gradient(135deg, var(--rose) 0%, var(--coral) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 640px) {
+    .turmas-container { width: calc(100% - 28px); margin: 20px auto; }
+    .turmas-head { flex-wrap: wrap; }
+    .turmas-header .turmas-topbar { flex-wrap: wrap; }
+}

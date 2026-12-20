@@ -1,0 +1,213 @@
+body.professor-login {
+  --login-bg: #f5f3f0;
+  --login-surface: #fffdfa;
+  --login-field: #fffdfb;
+  --login-ink: #302532;
+  --login-muted: #665b66;
+  --login-border: #dfd6d5;
+  --login-field-border: #9b8990;
+  --login-accent: #8c243b;
+  --login-action: #8c243b;
+  --login-action-hover: #701b30;
+  --login-focus: #9e3451;
+  --login-error-bg: #f9e8e9;
+  --login-error-text: #851e38;
+  --login-serif: "Cormorant Garamond", Georgia, serif;
+  --login-sans: "Jost", "Segoe UI", system-ui, sans-serif;
+  --login-gutter: clamp(16px, 4vw, 48px);
+  color-scheme: light;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding-inline: max(var(--login-gutter), env(safe-area-inset-left)) max(var(--login-gutter), env(safe-area-inset-right));
+  background: var(--login-bg);
+  color: var(--login-ink);
+  font: 400 1rem/1.45 var(--login-sans);
+}
+[data-theme="dark"] .professor-login {
+  --login-bg: #101016;
+  --login-surface: #17171f;
+  --login-field: #1c1c26;
+  --login-ink: #f5ede4;
+  --login-muted: #c5b8c2;
+  --login-border: #3b303f;
+  --login-field-border: #877685;
+  --login-accent: #e2be84;
+  --login-action: #9d2946;
+  --login-action-hover: #b03354;
+  --login-focus: #e2be84;
+  --login-error-bg: #422232;
+  --login-error-text: #ffc4cf;
+  color-scheme: dark;
+}
+.professor-login *, .professor-login *::before, .professor-login *::after { box-sizing: border-box; }
+.professor-login a { color: inherit; }
+.professor-login :is(a, button, input):focus-visible,
+.professor-theme:focus-within { outline: 2px solid var(--login-focus); outline-offset: 3px; }
+.professor-login-header, .professor-login-main, .professor-footer { width: min(100%, 72rem); margin-inline: auto; }
+.professor-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: max(12px, env(safe-area-inset-top)) 10px;
+  border-bottom: 1px solid var(--login-border);
+}
+.professor-brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+.professor-brand span { display: grid; color: var(--login-muted); font-size: .72rem; line-height: 1.12; }
+.professor-brand strong { color: var(--login-ink); font: 700 1.7rem/.95 var(--login-serif); }
+.professor-theme {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--login-border);
+  border-radius: 10px;
+  background: var(--login-surface);
+  color: var(--login-accent);
+}
+.professor-login-main {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-content: center;
+  padding-block: clamp(18px, 4svh, 56px);
+}
+.professor-institution {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: clamp(22px, 4vw, 60px);
+  background: radial-gradient(ellipse at 48% 34%, #432633, transparent 65%), #1c1721;
+  color: #f5ede4;
+  border: 1px solid #48404b;
+  border-radius: 18px 0 0 18px;
+}
+.professor-emblem {
+  display: grid;
+  place-items: center;
+  width: min(100%, clamp(172px, 24vh, 280px));
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border: 1px solid rgb(213 179 123 / 28%);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at center, transparent 0 28px, rgb(213 179 123 / 18%) 28px 29px, transparent 29px 36px),
+    linear-gradient(145deg, rgb(213 179 123 / 12%), transparent 56%);
+}
+.professor-mark { width: 48%; height: auto; filter: drop-shadow(0 6px 14px rgb(7 4 8 / 50%)); }
+.professor-portrait {
+  display: none;
+  width: 85%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgb(213 179 123 / 60%);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.professor-login-main:has([data-matched-profile]) .professor-mark { display: none; }
+.professor-login-main:has([data-matched-profile]) .professor-portrait { display: block; }
+.professor-institution h2 { max-width: 16ch; margin: 0; font: 600 clamp(2rem, 3.5vw, 3.8rem)/.98 var(--login-serif); }
+.professor-institution-copy p { max-width: 40ch; margin: 10px 0 0; color: #e5d0d5; }
+.professor-access {
+  container-type: inline-size;
+  padding: clamp(22px, 4.2vw, 58px);
+  border: 1px solid var(--login-border);
+  border-left: 0;
+  border-radius: 0 18px 18px 0;
+  background: var(--login-surface);
+}
+.professor-wordmark { margin: 0 0 10px; font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 700; letter-spacing: -.065em; line-height: .95; }
+.professor-wordmark span { color: var(--login-accent); }
+.professor-access h1 { margin: 0; font: 600 clamp(1.55rem, 4vw, 2.25rem)/1.05 var(--login-serif); }
+.professor-intro { margin: 6px 0 18px; color: var(--login-muted); font-size: .97rem; }
+.professor-form { display: grid; gap: 12px; }
+.professor-field { display: grid; gap: 5px; min-width: 0; }
+.professor-field[hidden] { display: none; }
+.professor-field label { font-weight: 600; font-size: .92rem; }
+.professor-name-status { margin: 0; color: var(--login-muted); font-size: .875rem; }
+.professor-name-status:empty { display: none; }
+.professor-name-status:is([data-state="ausente"], [data-state="falha"], [data-state="limite"]) { color: var(--login-error-text); }
+.professor-field input[aria-invalid="true"] { border-color: var(--login-error-text); }
+.professor-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--login-field-border);
+  border-radius: 8px;
+  background: var(--login-field);
+  color: var(--login-ink);
+  font: inherit;
+  scroll-margin-block: 20px 92px;
+}
+.professor-password { position: relative; }
+.professor-password input { padding-inline-end: 52px; }
+.professor-password button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--login-muted);
+  cursor: pointer;
+}
+.professor-error, .professor-notice {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  line-height: 1.35;
+  font-size: .9rem;
+}
+.professor-error { background: var(--login-error-bg); color: var(--login-error-text); }
+.professor-error:empty { display: none; }
+.professor-notice { margin-bottom: 12px; border: 1px solid var(--login-border); color: var(--login-ink); }
+.professor-form :is(.professor-submit, .professor-passkey) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: 600 .96rem/1.3 var(--login-sans);
+  cursor: pointer;
+}
+.professor-submit { background: var(--login-action); color: #fff; }
+.professor-submit:hover:not(:disabled) { background: var(--login-action-hover); }
+.professor-form .professor-passkey { border-color: var(--login-field-border); background: var(--login-field); color: var(--login-ink); }
+.professor-form button:disabled { cursor: not-allowed; opacity: .75; }
+.professor-form[aria-busy="true"] button:disabled { cursor: wait; }
+.professor-access-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin-top: 14px; padding-top: 2px; border-top: 1px solid var(--login-border); }
+.professor-access-links a { display: inline-flex; min-height: 44px; align-items: center; font-size: .9rem; text-underline-offset: 3px; color: var(--login-accent); }
+.professor-access-links .professor-admin-link { color: var(--login-muted); }
+.professor-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 14px; padding-block: 8px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--login-border); color: var(--login-muted); font-size: .8rem; }
+.professor-footer a { text-underline-offset: 2px; }
+@container (width < 284px) {
+  .professor-access-links { display: grid; justify-content: start; }
+}
+@media (width <= 780px), (height <= 450px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+  .professor-login-header, .professor-login-main, .professor-footer { width: min(100%, 35rem); }
+  .professor-login-main { grid-template-columns: minmax(0, 1fr); align-content: start; padding-block: clamp(12px, 3svh, 24px); }
+  .professor-institution { display: none; }
+  .professor-access { border: 1px solid var(--login-border); border-radius: 14px; padding: clamp(16px, 5vw, 30px); }
+}
+@media (width <= 420px), (height <= 450px) {
+  .professor-intro { margin-bottom: 12px; }
+  .professor-form { gap: 8px; }
+  .professor-access-links { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .professor-login, .professor-login :is(.professor-login-header, .professor-access, .professor-theme, input, button, a) {
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+}

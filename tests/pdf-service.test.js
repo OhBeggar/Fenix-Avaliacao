@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { _private } = require('../src/services/pdf-service');
+const { PDFDocument } = require('pdf-lib');
+const { buildResultsPdf, _private } = require('../src/services/pdf-service');
 
 test('PDF title uses turma and rank progression with year_semester', () => {
     const title = _private.getDynamicTitle({
@@ -147,9 +148,22 @@ test('PDF column labels keep Portuguese accents', () => {
     const labels = _private.COLUMNS.map(column => column.label);
 
     assert.ok(labels.includes('Nº'));
-    assert.ok(labels.includes('Presença\nnas aulas\n(80%)'));
+    assert.ok(labels.includes('Presença\nnas aulas'));
     assert.ok(labels.includes('Condução'));
     assert.ok(labels.includes('Abraço e\nPostura'));
+    assert.ok(labels.includes('A\nfavor'));
+    assert.ok(labels.includes('Contra'));
+    assert.ok(!_private.COLUMNS.some(column => column.key === 'pending'));
+});
+
+test('PDF uses the space freed by the rules block and keeps rows above the footer', async () => {
+    const results = Array.from({ length: 18 }, (_, index) => ({ name: `Candidato ${index + 1}` }));
+    const base = { event: { turma_name: 'Turma de teste' }, numEvaluators: 12 };
+
+    for (const [count, expectedPages] of [[17, 1], [18, 2]]) {
+        const pdf = await buildResultsPdf({ ...base, results: results.slice(0, count) });
+        assert.equal((await PDFDocument.load(pdf)).getPageCount(), expectedPages);
+    }
 });
 
 test('PDF attachment disposition includes ASCII fallback and UTF-8 filename', () => {

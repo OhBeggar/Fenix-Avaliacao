@@ -1,0 +1,18 @@
+<label class="fenix-theme-switch<%= typeof extraClass === 'string' ? ' ' + extraClass : '' %>">
+  <input class="theme-switch-input" type="checkbox" role="switch" aria-label="Alternar tema claro e escuro">
+  <svg viewBox="0 0 20 20" width="28" height="28" fill="currentColor" aria-hidden="true">
+    <mask id="fenix-theme-cutout">
+      <rect width="20" height="20" fill="white"></rect>
+      <circle cx="11" cy="3" r="8" fill="black" class="fenix-theme-cutout"></circle>
+    </mask>
+    <circle cx="10" cy="10" r="8" mask="url(#fenix-theme-cutout)" class="fenix-theme-disc"></circle>
+    <g class="fenix-theme-rays">
+      <circle cx="18" cy="10" r="1.5"></circle>
+      <circle cx="14" cy="16.928" r="1.5"></circle>
+      <circle cx="6" cy="16.928" r="1.5"></circle>
+      <circle cx="2" cy="10" r="1.5"></circle>
+      <circle cx="6" cy="3.1718" r="1.5"></circle>
+      <circle cx="14" cy="3.1718" r="1.5"></circle>
+    </g>
+  </svg>
+</label>

@@ -1,22 +1,57 @@
 :root {
-    --bg: #f8fafc;
-    --panel: #ffffff;
-    --ink: #0f172a;
-    --muted: #64748b;
-    --line: #e2e8f0;
-    --primary: #4f46e5;
-    --primary-light: #eef2ff;
-    --primary-dark: #4338ca;
-    --success: #059669;
-    --success-light: #d1fae5;
-    --danger: #dc2626;
-    --warning: #d97706;
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-    --radius: 12px;
-    --radius-lg: 16px;
+  /* Identidade Fenix — tema claro (papel) */
+  --bg: #fbf6f0;
+  --surface: #ffffff;
+  --surface-2: #f6ede5;
+  --panel: #ffffff;
+  --ink: #2a1614;
+  --text: #2a1614;
+  --muted: #7b6a63;
+  --text-muted: #7b6a63;
+  --line: #e8dcd1;
+  --border: #e8dcd1;
+  --border-soft: #f0e7de;
+
+  --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+  --crimson: #4a0e0e;
+  --gold: #d8a679;
+  --gold-soft: #efcba4;
+
+  --accent: #c43e52;
+  --accent-hover: #8e2436;
+  --accent-light: #fbeaec;
+  --accent-dark: #8e2436;
+  --primary: #c43e52;
+  --primary-hover: #8e2436;
+  --primary-light: #fbeaec;
+  --primary-dark: #8e2436;
+
+  --success: #2f7d5c;
+  --success-light: #e4f2ea;
+  --danger: #c0303f;
+  --danger-light: #fbe7e9;
+  --warning: #a8712a;
+  --warning-light: #faf0e0;
+
+  --font-ui: "Jost", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-script: "Pinyon Script", "Snell Roundhand", cursive;
+  --font-mono: "SF Mono", ui-monospace, Consolas, monospace;
+
+  --shadow-sm: 0 1px 2px rgb(42 22 20 / 0.06);
+  --shadow: 0 4px 6px -1px rgb(42 22 20 / 0.10);
+  --shadow-md: 0 10px 15px -3px rgb(42 22 20 / 0.10);
+  --shadow-lg: 0 20px 25px -5px rgb(42 22 20 / 0.12);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --bubble-color: var(--primary);
+  --checkbox-accent: #c43e52;
+  --focus-ring: rgba(196, 62, 82, 0.25);
 }
 
 * {
@@ -27,7 +62,7 @@
 
 body {
     margin: 0;
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-ui);
     color: var(--ink);
     background: var(--bg);
     line-height: 1.5;
@@ -78,9 +113,10 @@ body {
 }
 
 .turmas-header h1 {
-    font-size: 1.8rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 2.3rem;
+    font-weight: 400;
+    letter-spacing: -.01em;
     margin: 0 0 8px;
 }
 
@@ -107,7 +143,7 @@ body {
     font-weight: 800;
     font-size: 0.9rem;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 4px 12px rgba(196, 62, 82, 0.2);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     font-family: inherit;
 }
@@ -128,12 +164,12 @@ body {
 .global-evaluation-button:not(:disabled):hover {
     transform: translateY(-2px);
     background: var(--primary-dark);
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 8px 20px rgba(196, 62, 82, 0.3);
 }
 
 .global-evaluation-button:focus {
     outline: none;
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 4px 12px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 0 0 4px rgba(196, 62, 82, 0.12), 0 4px 12px rgba(196, 62, 82, 0.2);
 }
 
 .global-evaluation-button.is-idle {
@@ -147,8 +183,9 @@ body {
 
 /* ===== GRID ===== */
 .turmas-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 16px;
     animation: fadeInUp 0.5s ease-out 0.15s both;
 }
@@ -158,6 +195,9 @@ body {
     border: 1.5px solid var(--line);
     border-radius: var(--radius);
     padding: 24px;
+    flex: 0 0 min(100%, clamp(280px, 31%, 340px));
+    min-width: 0;
+    overflow-wrap: anywhere;
     cursor: pointer;
     min-height: 170px;
     display: flex;
@@ -189,12 +229,12 @@ body {
 .turma-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-lg);
-    border-color: #c7d2fe;
+    border-color: #f1c9ce;
 }
 
 .turma-card:focus {
     outline: none;
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1), var(--shadow-lg);
+    box-shadow: 0 0 0 4px rgba(196, 62, 82, 0.1), var(--shadow-lg);
     border-color: var(--primary);
 }
 
@@ -225,9 +265,9 @@ body {
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 700;
-    background: #e2e8f0;
-    color: #475569;
-    border: 1px solid #cbd5e1;
+    background: #e8dcd1;
+    color: #5c4a44;
+    border: 1px solid #e2d4c8;
     transition: all 0.2s ease;
 }
 
@@ -260,7 +300,7 @@ body {
 .modal-backdrop {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(42, 22, 20, 0.4);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     display: flex;
@@ -346,7 +386,7 @@ body {
 .evaluation-turma-option.is-selected {
     border-color: var(--primary);
     background: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+    box-shadow: 0 0 0 3px rgba(196, 62, 82, 0.08);
 }
 
 .modal-error {
@@ -377,7 +417,7 @@ body {
 
 .pin-input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    box-shadow: 0 0 0 4px rgba(196, 62, 82, 0.1);
 }
 
 .pin-input.error {
@@ -411,23 +451,23 @@ input[type="password"].pin-input {
 .modal-actions button:not(.btn-cancel) {
     background: var(--primary);
     color: #fff;
-    box-shadow: 0 1px 3px rgba(79, 70, 229, 0.2);
+    box-shadow: 0 1px 3px rgba(196, 62, 82, 0.2);
 }
 
 .modal-actions button:not(.btn-cancel):hover {
     background: var(--primary-dark);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 6px 16px rgba(196, 62, 82, 0.25);
 }
 
 .btn-cancel {
-    background: #f1f5f9;
+    background: #fdf9f5;
     color: var(--muted);
     border: 1.5px solid var(--line) !important;
 }
 
 .btn-cancel:hover {
-    background: #e2e8f0;
+    background: #e8dcd1;
     color: var(--ink);
 }
 
@@ -494,11 +534,8 @@ input[type="password"].pin-input {
         text-overflow: ellipsis;
     }
 
-    .turmas-grid {
-        grid-template-columns: 1fr;
-    }
-
     .turma-card {
+        flex-basis: 100%;
         min-height: auto;
     }
 
@@ -507,7 +544,305 @@ input[type="password"].pin-input {
     }
 }
 
+.turmas-portal-brand,
+.turmas-portal-actions,
+.turmas-profile-trigger {
+    display: flex;
+    align-items: center;
+}
+
+.turmas-portal #turmas-app { display: contents; }
+
+.turmas-portal-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border, var(--line));
+}
+
+.turmas-portal-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'brand evaluation actions';
+    align-items: center;
+    gap: 8px 12px;
+    width: min(1180px, calc(100% - 40px));
+    margin-inline: auto;
+    padding-block: max(10px, env(safe-area-inset-top)) 10px;
+}
+.turmas-portal-brand { grid-area: brand; justify-self: start; }
+.turmas-portal-bar .global-evaluation-button { grid-area: evaluation; justify-self: center; }
+.turmas-portal-actions { grid-area: actions; justify-self: end; max-width: 100%; }
+
+.turmas-portal-brand { gap: 10px; }
+.turmas-portal-brand img { width: 34px; height: 34px; object-fit: contain; filter: none; }
+.turmas-portal-header .profile-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.turmas-portal-wordmark {
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid var(--border, var(--line));
+    color: var(--ink);
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -.065em;
+    line-height: 1;
+}
+.turmas-portal-wordmark span { color: var(--primary); }
+.turmas-portal-actions { min-width: 0; gap: 8px; }
+.turmas-portal-actions .profile { min-width: 0; flex-shrink: 1; }
+.turmas-portal-actions .stage-theme-switch,
+.turmas-portal-actions .turmas-theme-fallback {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--muted);
+}
+.turmas-portal-actions .stage-theme-switch svg { inset: 10px; width: 24px; height: 24px; }
+.turmas-portal-actions .turmas-profile-trigger {
+    max-width: 100%;
+    min-height: 44px;
+    gap: 8px;
+    padding: 4px 9px 4px 4px;
+    border: 1px solid var(--border, var(--line));
+    border-radius: 999px;
+    background: var(--surface, var(--panel));
+    color: var(--ink);
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: .9rem;
+}
+.turmas-portal-actions .turmas-profile-trigger .profile-avatar { width: 34px; height: 34px; flex: none; font-size: .9rem; }
+.turmas-profile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turmas-profile-chevron {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: -4px 2px 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+}
+.turmas-profile-trigger:focus-visible,
+.turmas-portal-actions label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.turmas-portal-actions .profile .profile-menu {
+    left: auto;
+    right: 0;
+    transform: none;
+    width: min(264px, calc(100vw - 36px));
+    min-width: 0;
+}
+.turmas-portal-actions .profile .profile-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 44px;
+    background: transparent;
+    box-shadow: none;
+    white-space: normal;
+    animation: none;
+}
+.turmas-portal-actions .profile .profile-menu button:is(:hover, :focus-visible) { background: var(--accent-light, var(--panel)); }
+.turmas-portal-actions .profile-menu .danger { color: var(--accent, var(--primary)); }
+.turmas-portal-actions .profile-notice { left: auto; right: 0; transform: none; max-width: min(260px, calc(100vw - 36px)); }
+.turmas-portal-actions .turmas-logout { flex: none; margin: 0; }
+.turmas-portal-actions .turmas-logout button:not(.fenix-logout) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--border, var(--line));
+    border-radius: 999px;
+    background: var(--surface, var(--panel));
+    color: var(--primary);
+    box-shadow: none;
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    animation: none;
+}
+.turmas-portal-actions .turmas-logout button:not(.fenix-logout):hover { background: var(--primary-light); }
+.turmas-portal-actions .turmas-logout button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.turmas-mobile-instruction { display: none; }
+.turmas-portal :is(.global-evaluation-button, .turma-badge)::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: .5em;
+    height: .5em;
+    border-radius: 50%;
+    background: currentColor;
+}
+.turmas-portal .global-evaluation-button.is-idle::before { background: var(--warning); }
+.turmas-portal .turma-badge::before { margin-inline-end: .4em; background: var(--success); vertical-align: .12em; }
+.turmas-portal .turma-badge.is-active::before { background: currentColor; }
+
+.turmas-portal {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: 0;
+    --turmas-evaluation-border: #3b8967;
+}
+.turmas-portal .turmas-grid .turma-card {
+    background: color-mix(in srgb, var(--surface) 83%, transparent);
+}
+.turmas-portal :is(.turma-card, .turma-room-link) {
+    scroll-margin-block-start: 84px;
+}
+.turmas-portal .turmas-grid .turma-card:has(.turma-badge.is-active) {
+    border-color: var(--turmas-evaluation-border);
+}
+#turmas-app .turma-badge.is-active { animation: none; }
+.turmas-portal .turmas-container { margin-block-end: clamp(12px, 2svh, 20px); }
+[data-theme="dark"] .turmas-portal {
+    --turmas-evaluation-border: #478f73;
+}
+.turmas-backdrop-signature {
+    margin: auto 0 0;
+    padding: 10px 14px clamp(16px, 3svh, 36px);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .turmas-portal::before,
+    .turmas-portal::after { animation: turmas-ambient 36s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .turmas-portal :is(.turmas-container, .turmas-header, .turmas-grid, .turmas-topbar) { animation: none; }
+    .turmas-portal::before,
+    .turmas-portal::after,
+    .turmas-portal .turma-card::before,
+    .turmas-portal :is(.turma-card, .global-evaluation-button) { transition: none; }
+    .turmas-portal :is(.turma-card, .global-evaluation-button:not(:disabled)):hover { transform: none; }
+}
+@media (max-width: 520px) {
+    .turmas-profile-name { display: none; }
+}
+@media (max-width: 740px), (horizontal-viewport-segments: 2) {
+    .turmas-portal-bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'brand actions' 'evaluation evaluation';
+        width: calc(100% - 28px);
+    }
+    .turmas-portal :is(.turma-card, .turma-room-link) { scroll-margin-block-start: 132px; }
+}
+@media (width < 600px) {
+    .turmas-portal-bar {
+        row-gap: 2px;
+        padding-block: max(6px, env(safe-area-inset-top)) 6px;
+    }
+    .turmas-portal-bar .global-evaluation-button {
+        gap: 6px;
+        min-height: 44px;
+        padding: 4px 10px;
+        letter-spacing: .01em;
+        line-height: 1.25;
+    }
+    .turmas-portal-bar .global-evaluation-button strong {
+        width: auto;
+        min-width: 20px;
+        height: 20px;
+        padding-inline: 4px;
+        font-size: .75rem;
+    }
+    .turmas-portal :is(.turma-card, .turma-room-link) { scroll-margin-block-start: 112px; }
+}
+@media (max-width: 360px) {
+    .turmas-portal-actions { gap: 4px; }
+    .turmas-portal-actions .turmas-logout button:not(.fenix-logout) { padding-inline: 8px; }
+}
+
+@media (horizontal-viewport-segments: 2) {
+    .turmas-portal {
+        --turmas-left-pane: env(viewport-segment-width 0 0, 50vw);
+        --turmas-right-start: env(viewport-segment-left 1 0, 50vw);
+        --turmas-right-pane: env(viewport-segment-width 1 0, 50vw);
+        --turmas-hinge: max(0px, calc(var(--turmas-right-start) - var(--turmas-left-pane)));
+        --turmas-pane-gutter: 16px;
+        --turmas-sheet-right: calc(100% - var(--turmas-left-pane));
+    }
+    .turmas-portal-header {
+        align-self: flex-start;
+        width: var(--turmas-left-pane);
+    }
+    .turmas-portal .turmas-portal-bar {
+        width: calc(100% - 2 * var(--turmas-pane-gutter));
+        gap: 4px 8px;
+    }
+    .turmas-portal .turmas-profile-name { display: none; }
+    .turmas-portal .turmas-container {
+        display: grid;
+        grid-template-columns: minmax(0, var(--turmas-left-pane)) minmax(0, var(--turmas-right-pane));
+        column-gap: var(--turmas-hinge);
+        align-items: start;
+        width: 100%;
+        margin-top: 24px;
+    }
+    .turmas-portal .turmas-overview {
+        grid-column: 1;
+        min-width: 0;
+        margin-inline: var(--turmas-pane-gutter);
+    }
+    .turmas-portal :is(.turmas-grid, .empty-state) {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        margin-inline: var(--turmas-pane-gutter);
+    }
+    .turmas-portal .turma-card {
+        flex-basis: 100%;
+        min-height: 124px;
+        padding: 16px;
+    }
+    .turmas-portal :is(.turma-card, .turma-room-link) { scroll-margin-block-start: 16px; }
+    .turmas-portal .turmas-backdrop-signature { width: var(--turmas-right-pane); margin-inline-start: var(--turmas-right-start); }
+    .turmas-portal .turmas-backdrop-signature strong { font-size: clamp(2.4rem, calc(var(--turmas-right-pane) * .17), 6rem); }
+    .turmas-portal .modal-backdrop { right: calc(100% - var(--turmas-left-pane)); }
+}
+
+@media (vertical-viewport-segments: 2) {
+    .turmas-portal {
+        --turmas-sheet-height: env(viewport-segment-height 0 0, 100dvh);
+        --turmas-sheet-bottom: calc(100dvh - env(viewport-segment-bottom 0 0, 100dvh));
+    }
+}
+
+@media (width < 600px), (max-height: 480px) and (pointer: coarse), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+    #turmas-app .turmas-portal-bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'brand actions';
+        width: auto;
+        margin-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+        gap: 4px;
+        padding-block: max(6px, env(safe-area-inset-top)) 6px;
+    }
+    #turmas-app .global-evaluation-button,
+    #turmas-app .turmas-desktop-instruction,
+    #turmas-app .turmas-profile-name { display: none; }
+    #turmas-app .turmas-mobile-instruction { display: inline; }
+    #turmas-app .turmas-portal-actions { gap: 4px; }
+    #turmas-app .turmas-portal-brand { gap: 6px; }
+    #turmas-app .turmas-portal-wordmark { padding-inline-start: 6px; font-size: 1.45rem; }
+    #turmas-app .turmas-portal-brand img { width: 30px; height: 30px; }
+    #turmas-app :is(.turma-card, .turma-room-link) { scroll-margin-block-start: 72px; }
+}
+
+@media (width <= 360px), (horizontal-viewport-segments: 2) {
+    #turmas-app .turmas-logout .fenix-logout { padding-inline: 10px; }
+}
+
 /* ===== ANIMATIONS ===== */
+@keyframes turmas-ambient {
+    50% { transform: scale(1.045); }
+}
+
 @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(16px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -536,30 +871,11 @@ input[type="password"].pin-input {
     50% { transform: scale(1.03); opacity: 0.9; }
 }
 
-/* ===== SCROLLBAR ===== */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-}
-
 /* ===== DARK MODE OVERRIDES PARA TURMAS ===== */
 html[data-theme="dark"] .turma-badge {
-    background: #334155;
-    color: #94a3b8;
-    border-color: #475569;
+    background: #3a2a28;
+    color: #a08d84;
+    border-color: #5c4a44;
 }
 
 html[data-theme="dark"] .turma-badge.is-active {
@@ -569,8 +885,8 @@ html[data-theme="dark"] .turma-badge.is-active {
 }
 
 html[data-theme="dark"] .turma-card {
-    background: #1e293b;
-    border-color: #334155;
+    background: #241819;
+    border-color: #3a2a28;
 }
 
 html[data-theme="dark"] .turma-card:hover {
@@ -579,41 +895,41 @@ html[data-theme="dark"] .turma-card:hover {
 }
 
 html[data-theme="dark"] .pin-input {
-    background: #0f172a;
-    border-color: #334155;
-    color: #f1f5f9;
+    background: #2a1614;
+    border-color: #3a2a28;
+    color: #fdf9f5;
 }
 
 html[data-theme="dark"] .pin-input:focus {
     border-color: var(--primary);
-    background: #1e293b;
+    background: #241819;
 }
 
 html[data-theme="dark"] .evaluation-turma-option {
-    background: #1e293b;
-    border-color: #334155;
-    color: #f1f5f9;
+    background: #241819;
+    border-color: #3a2a28;
+    color: #fdf9f5;
 }
 
 html[data-theme="dark"] .evaluation-turma-option:hover,
 html[data-theme="dark"] .evaluation-turma-option.is-selected {
-    background: #334155;
+    background: #3a2a28;
     border-color: var(--primary);
 }
 
 html[data-theme="dark"] .btn-cancel {
-    background: #334155;
-    color: #cbd5e1;
-    border-color: #475569 !important;
+    background: #3a2a28;
+    color: #e2d4c8;
+    border-color: #5c4a44 !important;
 }
 
 html[data-theme="dark"] .btn-cancel:hover {
-    background: #475569;
+    background: #5c4a44;
     color: #ffffff;
 }
 
 html[data-theme="dark"] .eyebrow {
-    background: #1e1b4b;
-    color: #a5b4fc;
+    background: #2a1517;
+    color: #fbc4cc;
 }
 

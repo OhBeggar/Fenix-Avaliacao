@@ -1,0 +1,20 @@
+/* O gr?o transl?cido deixa aparecer a cor de cada superf?cie. */
+html[data-theme="light"] .landing-paper {
+  --paper-grain: url('/assets/texturas/papel-fosco.png');
+  --paper-photo-shadow: 1px 3px 5px rgb(46 34 27 / 13%), 5px 11px 18px -9px rgb(46 34 27 / 30%);
+  background-image: var(--paper-grain);
+}
+
+html[data-theme="light"] .landing-paper :is(.band-alt:not(.school-band), .topo-fundo) {
+  background-image: var(--paper-grain);
+}
+
+html[data-theme="light"] .landing-paper :is(.story-portrait, .hero-image, .topo-photo, .historia-foto) {
+  box-shadow: var(--paper-photo-shadow);
+}
+
+@media (max-width: 900px) {
+  html[data-theme="light"] .landing-paper .historia-cena {
+    background-image: var(--paper-grain);
+  }
+}

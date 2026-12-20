@@ -1,4 +1,6 @@
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
 
 const RANK_HIERARCHY = ['Bolsista', 'Auxiliar', 'Assistente', 'Monitor', 'Professor'];
 const PAGE_SIZE = [842, 595];
@@ -6,32 +8,30 @@ const MARGIN_X = 28;
 const TABLE_WIDTH = PAGE_SIZE[0] - (MARGIN_X * 2);
 const ROW_HEIGHT = 24;
 const HEADER_HEIGHT = 58;
-const BRAND_TOP = 578;
+const MIN_BOTTOM_MARGIN = 16;
+const TABLE_TOP = 492;
 
 const COLORS = {
   black: rgb(0.12, 0.04, 0.05),
   white: rgb(1, 1, 1),
-  border: rgb(0.24, 0.12, 0.12),
-  softBorder: rgb(0.75, 0.62, 0.48),
-  titleBand: rgb(0.96, 0.89, 0.78),
-  groupBlue: rgb(0.72, 0.58, 0.40),
-  headerCyan: rgb(0.98, 0.93, 0.84),
-  rankGreen: rgb(0.90, 0.78, 0.58),
-  rowCream: rgb(0.99, 0.95, 0.87),
-  rowBlue: rgb(0.96, 0.86, 0.76),
-  passGreen: rgb(0.94, 0.82, 0.60),
-  failPink: rgb(0.99, 0.88, 0.84),
-  red: rgb(0.72, 0.03, 0.06),
-  textGreen: rgb(0.1, 0.55, 0.1),
-  brandRed: rgb(0.72, 0.03, 0.06),
-  brandGold: rgb(0.74, 0.58, 0.37),
-  pageCream: rgb(1, 0.97, 0.90),
+  border: rgb(0.87, 0.82, 0.79),
+  separator: rgb(0.71, 0.63, 0.60),
+  wine: rgb(0.29, 0.11, 0.15),
+  rose: rgb(0.56, 0.14, 0.21),
+  bronze: rgb(0.47, 0.31, 0.09),
+  pine: rgb(0.14, 0.35, 0.30),
+  paper: rgb(0.99, 0.97, 0.95),
+  roseTint: rgb(0.99, 0.93, 0.94),
+  goldTint: rgb(0.99, 0.95, 0.87),
+  greenTint: rgb(0.92, 0.97, 0.94),
+  failPink: rgb(0.99, 0.91, 0.92),
+  muted: rgb(0.41, 0.32, 0.29),
 };
 
 const COLUMNS = [
   { key: 'index', label: 'Nº', width: 20, align: 'center' },
-  { key: 'name', label: 'Candidatos', width: 84, align: 'center' },
-  { key: 'presence', label: 'Presença\nnas aulas\n(80%)', width: 42, align: 'center' },
+  { key: 'name', label: 'Candidatos', width: 84, align: 'left' },
+  { key: 'presence', label: 'Presença\nnas aulas', width: 42, align: 'center' },
   { key: 'presenca_auxilios', label: 'Presença e\ncomportamento\nnos auxílios', width: 50, align: 'center' },
   { key: 'comprometimento_eventos', label: 'Comprometimento\ne participação\nem eventos', width: 58, align: 'center' },
   { key: 'genderCriterion', label: 'Deslocamento\n/ Floreio', width: 54, align: 'center' },
@@ -43,8 +43,8 @@ const COLUMNS = [
   { key: 'conducao', label: 'Condução', width: 44, align: 'center' },
   { key: 'musicalidade', label: 'Musicalidade', width: 50, align: 'center' },
   { key: 'final_note', label: 'NOTA\nFINAL', width: 44, align: 'center' },
-  { key: 'approved', label: 'A', width: 24, align: 'center' },
-  { key: 'reproved', label: 'R', width: 24, align: 'center' },
+  { key: 'approved', label: 'A\nfavor', width: 24, align: 'center' },
+  { key: 'reproved', label: 'Contra', width: 24, align: 'center' },
   { key: 'status', label: 'STATUS', width: 48, align: 'center' },
   { key: 'final_status', label: 'PATENTE', width: 42, align: 'center' },
 ];
@@ -145,14 +145,14 @@ async function buildResultsPdf(report) {
   const fonts = {
     regular: await pdfDoc.embedFont(StandardFonts.Helvetica),
     bold: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
-    italic: await pdfDoc.embedFont(StandardFonts.HelveticaOblique),
-    brand: await pdfDoc.embedFont(StandardFonts.TimesRomanItalic),
-    brandRegular: await pdfDoc.embedFont(StandardFonts.TimesRoman),
+    title: await pdfDoc.embedFont(StandardFonts.TimesRoman),
   };
+  const logo = await pdfDoc.embedPng(await readFile(path.join(__dirname, '../../static/assets/marca/fenix-app.png')));
   const titleText = getDynamicTitle(report);
+  const archived = Boolean(report?.event);
 
   let page = pdfDoc.addPage(PAGE_SIZE);
-  let y = drawReportHeader(page, fonts, titleText, report);
+  let y = drawReportHeader(page, fonts, logo, titleText, report);
   let headerTopY = y;
   drawTableHeader(page, fonts, y, numEvaluators, report);
   y -= HEADER_HEIGHT;
@@ -162,11 +162,11 @@ async function buildResultsPdf(report) {
   let currentBottomY = y;
 
   results.forEach((result, index) => {
-    if (y < 98) {
+    if (y - ROW_HEIGHT < MIN_BOTTOM_MARGIN) {
       pageData.push({ page, topY: currentTopY, bottomY: currentBottomY });
       
       page = pdfDoc.addPage(PAGE_SIZE);
-      y = drawReportHeader(page, fonts, titleText, report, true);
+      y = drawReportHeader(page, fonts, logo, titleText, report, true);
       headerTopY = y;
       drawTableHeader(page, fonts, y, numEvaluators, report);
       
@@ -183,22 +183,16 @@ async function buildResultsPdf(report) {
   pageData.push({ page, topY: currentTopY, bottomY: currentBottomY });
 
   // Draw separators for all pages
-  pageData.forEach(({ page, topY, bottomY }) => {
-    drawWeightSeparators(page, topY, bottomY);
+  pageData.forEach(({ page, topY, bottomY }, index) => {
+    drawWeightSeparators(page, topY, bottomY, archived);
+    drawCenteredText(page, `${index + 1} / ${pageData.length}`, PAGE_SIZE[0] / 2, 6, 6.5, fonts.regular);
   });
-
-  drawRules(page, fonts, Math.max(30, y - 16), numEvaluators);
 
   return pdfDoc.save();
 }
 
-function drawWeightSeparators(page, topY, bottomY) {
-  // Column indices after which we draw the thick separator
-  // 2: fim da Presença %
-  // 4: fim do Peso 1 (Comprometimento)
-  // 7: fim do Peso 2 (Equilíbrio)
-  // 12: fim do Peso 3 (Musicalidade)
-  const separatorIndices = [2, 4, 7, 12];
+function drawWeightSeparators(page, topY, bottomY, archived) {
+  const separatorIndices = archived ? [2, 12] : [2, 4, 7, 12];
   let x = MARGIN_X;
   
   COLUMNS.forEach((column, index) => {
@@ -207,92 +201,67 @@ function drawWeightSeparators(page, topY, bottomY) {
       page.drawLine({
         start: { x: x, y: topY },
         end: { x: x, y: bottomY },
-        thickness: 1.5,
-        color: COLORS.black
+        thickness: 0.65,
+        color: COLORS.separator
       });
     }
   });
 }
 
-function drawReportHeader(page, fonts, titleText, report, continued = false) {
-  const pageWidth = PAGE_SIZE[0];
-  page.drawRectangle({
-    x: 0,
-    y: 0,
-    width: PAGE_SIZE[0],
-    height: PAGE_SIZE[1],
-    color: COLORS.pageCream,
-  });
-
-  drawBrandMark(page, fonts, pageWidth / 2, BRAND_TOP);
-
-  const bandY = BRAND_TOP - 58;
+function drawReportHeader(page, fonts, logo, titleText, report, continued = false) {
+  const right = MARGIN_X + TABLE_WIDTH;
   page.drawRectangle({
     x: MARGIN_X,
-    y: bandY,
-    width: TABLE_WIDTH,
-    height: 22,
-    borderColor: COLORS.border,
-    borderWidth: 1.3,
-    color: COLORS.titleBand,
+    y: 536,
+    width: 42,
+    height: 42,
+    color: COLORS.wine,
   });
-  drawCenteredText(page, continued ? `${titleText} - CONTINUAÇÃO` : titleText, pageWidth / 2, bandY + 6, 11, fonts.bold);
-
-  const meta = buildMetaText(report);
-  if (meta) {
-    page.drawText(sanitize(meta), {
-      x: MARGIN_X,
-      y: bandY - 14,
-      size: 7,
-      font: fonts.italic,
-      color: rgb(0.25, 0.25, 0.25),
+  const dimensions = logo.scaleToFit(36, 36);
+  page.drawImage(logo, {
+    x: MARGIN_X + (42 - dimensions.width) / 2,
+    y: 536 + (42 - dimensions.height) / 2,
+    ...dimensions,
+  });
+  page.drawText('CENTRO DE DANÇAS FÊNIX', {
+    x: MARGIN_X + 53, y: 568, size: 8, font: fonts.bold, color: COLORS.rose,
+  });
+  const title = truncateText(sanitize(titleText), fonts.title, 21, TABLE_WIDTH - 185);
+  page.drawText(title, {
+    x: MARGIN_X + 53, y: 542, size: 21, font: fonts.title, color: COLORS.black,
+  });
+  const kind = report?.event ? 'REGISTRO OFICIAL' : 'RESULTADOS AO VIVO';
+  page.drawText(kind, {
+    x: right - fonts.bold.widthOfTextAtSize(kind, 8), y: 568, size: 8, font: fonts.bold, color: COLORS.rose,
+  });
+  if (continued) {
+    const label = 'Continuação';
+    page.drawText(label, {
+      x: right - fonts.regular.widthOfTextAtSize(label, 8), y: 551, size: 8, font: fonts.regular, color: COLORS.muted,
     });
   }
-
-  return bandY - 28;
-}
-
-function drawBrandMark(page, fonts, centerX, y) {
-  const brand = 'fênix';
-  const brandSize = 26;
-  const brandWidth = fonts.brand.widthOfTextAtSize(brand, brandSize);
-  page.drawText(brand, {
-    x: centerX - (brandWidth / 2),
-    y: y - brandSize,
-    size: brandSize,
-    font: fonts.brand,
-    color: COLORS.brandRed,
-  });
-
-  const subtitle = 'Dança de Salão';
-  const subtitleSize = 6.8;
-  const subtitleWidth = fonts.brandRegular.widthOfTextAtSize(subtitle, subtitleSize);
-  page.drawText(subtitle, {
-    x: centerX - (subtitleWidth / 2),
-    y: y - brandSize - 8,
-    size: subtitleSize,
-    font: fonts.brandRegular,
-    color: COLORS.black,
-  });
-
   page.drawLine({
-    start: { x: centerX - 58, y: y - brandSize - 13 },
-    end: { x: centerX + 58, y: y - brandSize - 13 },
-    thickness: 0.6,
-    color: COLORS.brandGold,
+    start: { x: MARGIN_X, y: 531 },
+    end: { x: right, y: 531 },
+    thickness: 0.8,
+    color: COLORS.rose,
   });
+  const meta = buildMetaText(report);
+  wrapText(sanitize(meta), fonts.regular, 8, TABLE_WIDTH, 2).forEach((line, index) => {
+    page.drawText(line, {
+      x: MARGIN_X, y: 517 - (index * 10), size: 8, font: fonts.regular, color: COLORS.muted,
+    });
+  });
+  return TABLE_TOP;
 }
 
 function buildMetaText(report) {
-  let text = '';
-  if (report?.event?.title) text = report.event.title;
-  else if (report?.turma?.name) text = `Turma: ${report.turma.name}`;
-
-  if (report?.turma?.ritmos_avaliados) {
-    if (text) text += ` - Ritmos: ${report.turma.ritmos_avaliados}`;
-    else text = `Ritmos: ${report.turma.ritmos_avaliados}`;
-  }
-  return text;
+  const turma = report?.turma;
+  return [
+    report?.event?.title || (turma?.name && `Turma: ${turma.name}`),
+    turma?.teacher_name && `Responsável: ${turma.teacher_name}`,
+    turma?.ritmos_avaliados && `Ritmos: ${turma.ritmos_avaliados}`,
+  ].filter(Boolean).join('  ·  ');
 }
 
 function drawTableHeader(page, fonts, y, numEvaluators, report) {
@@ -300,31 +269,26 @@ function drawTableHeader(page, fonts, y, numEvaluators, report) {
   const groupY = topY - 20;
   const labelY = groupY - 38;
 
-  const teacherName = report?.turma?.teacher_name?.toUpperCase() || 'CANDIDATOS';
-
-  drawCell(page, MARGIN_X, groupY, COLUMNS[0].width + COLUMNS[1].width, 20, teacherName, fonts.bold, 8, {
-    fill: COLORS.rankGreen,
-    align: 'center',
-  });
-
-  const pointsX = MARGIN_X + COLUMNS[0].width + COLUMNS[1].width;
-  const pointsWidth = sumWidths(2, 14);
-  drawCell(page, pointsX, groupY, pointsWidth, 20, 'PONTOS AVALIADOS DE 1 A 10', fonts.bold, 8.5, {
-    fill: COLORS.groupBlue,
-    color: COLORS.black,
-    align: 'center',
-  });
-
-  const evaluatorX = pointsX + pointsWidth;
-  const evaluatorWidth = TABLE_WIDTH - (evaluatorX - MARGIN_X);
-  drawCell(page, evaluatorX, groupY, evaluatorWidth, 20, `AVALIADORES (${numEvaluators})`, fonts.bold, 8, {
-    fill: COLORS.groupBlue,
-    align: 'center',
+  const groups = [
+    [0, 3, 'CANDIDATOS', COLORS.wine, COLORS.paper],
+    ...(report?.event
+      ? [[3, 13, 'CRITÉRIOS AVALIADOS', COLORS.wine, COLORS.paper]]
+      : [
+          [3, 5, 'PESO 1 · 10%', COLORS.rose, COLORS.roseTint],
+          [5, 8, 'PESO 2 · 30%', COLORS.bronze, COLORS.goldTint],
+          [8, 13, 'PESO 3 · 60%', COLORS.pine, COLORS.greenTint],
+        ]),
+    [13, COLUMNS.length, `RESULTADO · ${numEvaluators} AVAL.`, COLORS.wine, COLORS.paper],
+  ];
+  groups.forEach(([start, end, label, fill]) => {
+    drawCell(page, MARGIN_X + sumWidths(0, start), groupY, sumWidths(start, end), 20, label, fonts.bold, 8, {
+      fill, color: COLORS.white, align: 'center', border: fill, borderWidth: 0,
+    });
   });
 
   let x = MARGIN_X;
   COLUMNS.forEach((column, index) => {
-    const fill = index >= 13 ? COLORS.rankGreen : COLORS.headerCyan;
+    const [, , , , fill] = groups.find(([start, end]) => index >= start && index < end);
     drawCell(page, x, labelY, column.width, 38, column.label, fonts.regular, index === 1 ? 7.5 : 6.4, {
       fill,
       align: 'center',
@@ -336,26 +300,27 @@ function drawTableHeader(page, fonts, y, numEvaluators, report) {
 
 function drawResultRow(page, fonts, result, index, y) {
   const values = getResultValues(result, index);
-  const baseFill = index % 2 === 0 ? COLORS.rowCream : COLORS.rowBlue;
+  const baseFill = index % 2 === 0 ? COLORS.white : COLORS.paper;
   let x = MARGIN_X;
 
-  COLUMNS.forEach((column, columnIndex) => {
+  COLUMNS.forEach((column) => {
     const value = values[column.key] ?? '-';
-    let fill = columnIndex >= 13 ? COLORS.passGreen : baseFill;
+    let fill = baseFill;
     let color = COLORS.black;
     let font = fonts.regular;
 
-    if (column.key === 'final_note' && Number(result.final_note) < 7) {
-      color = COLORS.red;
+    if (column.key === 'final_note') {
+      color = Number(result.final_note) < 7 ? COLORS.rose : COLORS.pine;
       font = fonts.bold;
     }
     if (column.key === 'status') {
       if (result.status === 'Aprovado') {
-        color = COLORS.textGreen;
+        fill = COLORS.greenTint;
+        color = COLORS.pine;
         font = fonts.bold;
       } else if (result.status !== 'Aprovado' && result.status !== '-') {
         fill = COLORS.failPink;
-        color = COLORS.red;
+        color = COLORS.rose;
         font = fonts.bold;
       }
     }
@@ -400,44 +365,6 @@ function getResultValues(result, index) {
   };
 }
 
-function drawRules(page, fonts, y, numEvaluators) {
-  const rules = [
-    'Regras:',
-    '1. O candidato que não atingir a frequência mínima de 80% das aulas será automaticamente REPROVADO.',
-    '2. A chamada será por ordem alfabética.',
-    '3. O parceiro será escolhido por SORTEIO.',
-    '4. O professor poderá solicitar movimentos, condução ou repetições quando necessário.',
-    '5. O professor que não desejar avaliar determinado item poderá marcar X no quadro referente ao item.',
-    '6. Professores atribuem notas INTEIRAS entre 1 e 10 pontos.',
-    `7. Será APROVADO quem atingir 70% da média dos pontos totais E maioria simples dos professores (${Math.floor(numEvaluators / 2) + 1} de ${numEvaluators || 0}).`,
-    '8. Pontos totais = 20 + 80 + 150 = 250. APROVADO = 175 pontos (70% de 250).',
-  ];
-
-  const boxHeight = 82;
-  const boxY = Math.max(20, y - boxHeight);
-  page.drawRectangle({
-    x: MARGIN_X,
-    y: boxY,
-    width: TABLE_WIDTH,
-    height: boxHeight,
-    borderColor: COLORS.border,
-    borderWidth: 1,
-    color: COLORS.white,
-  });
-
-  let textY = boxY + boxHeight - 12;
-  rules.forEach((rule, index) => {
-    page.drawText(sanitize(rule), {
-      x: MARGIN_X + 5,
-      y: textY,
-      size: index === 0 ? 8.5 : 6.4,
-      font: index === 0 ? fonts.bold : fonts.regular,
-      color: COLORS.black,
-    });
-    textY -= index === 0 ? 10 : 8;
-  });
-}
-
 function drawCell(page, x, y, width, height, text, font, size, options = {}) {
   page.drawRectangle({
     x,
@@ -445,7 +372,7 @@ function drawCell(page, x, y, width, height, text, font, size, options = {}) {
     width,
     height,
     borderColor: options.border || COLORS.border,
-    borderWidth: options.borderWidth ?? 0.8,
+    borderWidth: options.borderWidth ?? 0.45,
     color: options.fill || COLORS.white,
   });
 

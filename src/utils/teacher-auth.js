@@ -1,4 +1,5 @@
 const config = require('../config');
+const { randomUUID } = require('node:crypto');
 const {
     deriveKey,
     signPayload,
@@ -40,6 +41,7 @@ function readTeacherPayload(token) {
         const service = getService();
         teacher = service.getTeacherById(payload.evaluatorId);
         if (!teacher || teacher.name !== payload.evaluatorName) return null;
+        if (teacher.temporary_access_expires_at && teacher.temporary_access_expires_at <= Date.now()) return null;
 
         const currentVersion = service.getTeacherAuthVersion(payload.evaluatorId);
         if (!currentVersion || !safeEqual(currentVersion, payload.pv)) return null;
@@ -74,6 +76,7 @@ function setTeacherCookie(res, teacherId, teacherName, secure = false, options =
         evaluatorId: teacherId,
         evaluatorName: teacherName,
         mustChangePassword: Boolean(options.mustChangePassword),
+        ...(options.mustChangePassword ? { firstAccessSession: randomUUID() } : {}),
         pv,
         iat: Date.now(),
         exp: Date.now() + maxAgeMs,

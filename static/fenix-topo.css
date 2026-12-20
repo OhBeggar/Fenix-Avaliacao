@@ -1,0 +1,280 @@
+/* =====================================================================
+   TOPO DO CONCEITO — cabecalho claro, hero editorial e faixa dos ritmos.
+
+   Vem do arquivo output/conceito-landing-fenix.html (a primeira parte da
+   landing, aprovada na revisao). As classes recebem o prefixo "topo-" para
+   nao colidir com a folha escura da landing (fenix.css), que cuida do
+   resto da pagina: numeros, escola, estilos, palco, trilha, centro,
+   redes e endereco.
+
+   O topo e claro (papel) e o resto e escuro (Noir). A faixa .marquee,
+   que ja existia no topo escuro, faz a ponte entre os dois.
+   ===================================================================== */
+
+:root {
+    --topo-paper: #f7f4ef;
+    --topo-ink: #201d1b;
+    --topo-muted: #716a64;
+    --topo-line: #e4ddd5;
+    --topo-red: #a9273e;
+    --topo-gold: #c6935e;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.topo {
+    position: sticky;
+    top: 0;
+    /* acima do painel do menu (95), para o botao de fechar continuar visivel */
+    z-index: 96;
+    background: rgba(247, 244, 239, .96);
+    border-bottom: 1px solid var(--topo-line);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.topo-inner {
+    width: min(1320px, calc(100% - 88px));
+    height: 88px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.topo-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+.topo-brand img { width: 48px; height: 48px; }
+.topo-brand strong {
+    display: block;
+    color: var(--topo-red);
+    font: 600 31px/.9 var(--font-display);
+    letter-spacing: .01em;
+}
+.topo-brand small {
+    display: block;
+    margin-top: 6px;
+    color: var(--topo-muted);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+}
+
+.topo-nav {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    color: #4e4843;
+    font-size: 14px;
+}
+.topo-nav a { text-decoration: none; transition: color .3s var(--ease); }
+.topo-nav a:hover { color: var(--topo-red); }
+
+.topo-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 21px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--topo-red);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .3s var(--ease), transform .3s var(--ease);
+}
+.topo-cta:hover { background: #8e2436; transform: translateY(-1px); }
+
+/* botao do menu (so no celular) */
+.topo-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    background: none;
+    border: 1px solid var(--topo-line);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.topo-toggle span {
+    display: block;
+    width: 18px;
+    height: 1px;
+    margin-inline: auto;
+    background: var(--topo-ink);
+    transition: transform .4s var(--ease), opacity .3s;
+}
+.topo-toggle.is-open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.topo-toggle.is-open span:nth-child(2) { opacity: 0; }
+.topo-toggle.is-open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* painel do menu no celular */
+.topo-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    padding: 6.5rem 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    background: var(--topo-paper);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(-100%);
+    transition: transform .5s var(--ease);
+}
+.topo-menu.open { transform: translateY(0); }
+.topo-menu a {
+    color: var(--topo-ink);
+    font: 500 1.6rem/1.2 var(--font-display);
+    text-decoration: none;
+}
+.topo-menu a:hover { color: var(--topo-red); }
+.topo-menu .topo-cta { margin-top: .6rem; font: 700 .95rem/1 var(--font-ui); align-self: flex-start; }
+.topo-menu .topo-menu-sistema {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--topo-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+.topo-menu .topo-menu-sistema a { font: 600 .82rem/1 var(--font-ui); letter-spacing: .04em; color: var(--topo-muted); }
+
+/* -------------------------------------------------------------------- hero */
+
+/* Fundo de papel do topo claro (o resto da pagina e escuro). */
+.topo-fundo { background: var(--topo-paper); }
+
+.topo-hero {
+    width: min(1320px, calc(100% - 88px));
+    min-height: 650px;
+    margin-inline: auto;
+    padding: 36px 0 48px;
+    display: grid;
+    grid-template-columns: .84fr 1.16fr;
+    align-items: center;
+    gap: 70px;
+}
+
+.topo-place {
+    margin: 0 0 16px;
+    color: var(--topo-red);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+
+.topo-hero h1 {
+    margin: 0;
+    color: var(--topo-ink);
+    font: 500 clamp(66px, 6.5vw, 88px)/.92 var(--font-display);
+    letter-spacing: -.035em;
+}
+.topo-hero h1 em {
+    color: var(--topo-red);
+    font-weight: 400;
+    font-style: italic;
+}
+
+.topo-lead {
+    max-width: 460px;
+    margin: 26px 0 0;
+    color: var(--topo-muted);
+    font-size: 18px;
+    line-height: 1.65;
+}
+
+.topo-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 27px;
+    margin-top: 32px;
+}
+
+.topo-textlink {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--topo-ink);
+    text-decoration: none;
+}
+.topo-textlink span { padding-left: 8px; color: var(--topo-red); }
+.topo-textlink:hover { color: var(--topo-red); }
+
+.topo-note {
+    margin: 27px 0 0;
+    color: #877e76;
+    font-size: 13px;
+}
+
+.topo-photo {
+    position: relative;
+    height: 560px;
+    margin: 0;
+    overflow: hidden;
+    background: #201718;
+    border-radius: 4px;
+}
+.topo-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 68% center;
+}
+.topo-photo::after {
+    content: "";
+    position: absolute;
+    inset: 45% 0 0;
+    background: linear-gradient(0deg, rgba(15, 12, 13, .78), rgba(15, 12, 13, 0));
+    pointer-events: none;
+}
+.topo-photo figcaption {
+    position: absolute;
+    z-index: 1;
+    right: 24px;
+    bottom: 20px;
+    left: 24px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: #fff;
+    font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- responsivo */
+
+@media (max-width: 900px) {
+    .topo-inner { width: calc(100% - 40px); height: 74px; }
+    .topo-nav { display: none; }
+    .topo-toggle { display: flex; }
+    .topo-hero {
+        width: calc(100% - 40px);
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 34px 0 44px;
+    }
+    .topo-hero h1 { font-size: clamp(44px, 13vw, 64px); }
+    .topo-lead { font-size: 16px; }
+    .topo-photo { height: 360px; }
+    .topo-photo figcaption { right: 14px; bottom: 14px; left: 14px; font-size: 11px; }
+    .topo-cta { min-height: 44px; padding: 0 16px; font-size: 14px; }
+    .topo-actions { gap: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .topo-menu { transition: none; }
+}

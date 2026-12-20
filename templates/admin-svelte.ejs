@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administração | Fênix Dança</title>
+  <script>
+    try { if (localStorage.getItem('fenix-theme') === 'dark' || (!localStorage.getItem('fenix-theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/adm.css?v=painel-fenix">
+  <link rel="stylesheet" href="/fenix-app.css?v=6">
+  <link rel="stylesheet" href="/app-svelte/style.css?v=gestor-galerias-2">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <link rel="stylesheet" href="/admin-control.css?v=sidebar-preview">
+  <%- include('partials/scrollbars') %>
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=4">
+</head>
+<body class="admin-body admin-dashboard-body cinematic-backdrop">
+  <%- include('partials/cinematic-wordmark', { positionClass: 'admin-backdrop-signature' }) %>
+  <div id="admin-app"></div>
+  <script id="admin-data" type="application/json"><%- safeJson({
+    teachers: teachers || [], webauthnCounts: webauthnCounts || {}, turmas: turmas || [],
+    allCandidates: allCandidates || [], activeStatus: activeStatus || { activeCount: 0 },
+    history: history || [], activeSessions: activeSessions || [], message: message || null,
+    user: user || null, isAdmin: Boolean(isAdmin), isTeacher: Boolean(isTeacher),
+    adminAuthMode: adminAuthMode || 'normal', adminEmergencyUntil: adminEmergencyUntil || null,
+    csrfToken, webauthn: typeof webauthn !== 'undefined' ? webauthn : { enabled: false },
+  }) %></script>
+  <script src="/transitions.js?v=2"></script>
+  <script src="/toast.js?v=2"></script>
+  <script src="/webauthn.js?v=3"></script>
+  <script src="/back.js?v=2"></script>
+  <script type="module" src="/app-svelte/admin.js?v=gestor-galerias-2"></script>
+</body>
+</html>

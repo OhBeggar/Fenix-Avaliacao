@@ -1,6 +1,12 @@
 require('./load-env'); // <-- carrega as variáveis de ambiente do .env
 const QRCode = require('qrcode');
 const { getNetworkUrls } = require('./src/utils/network');
+const { seasonalTheme } = require('./src/utils/seasonal-calendar.mjs');
+const { schoolAge, schoolDate, eventCountdown, eventStart, formatEventDate, formatEventPrice, monthlyBallForecast } = require('./src/utils/event-calendar.mjs');
+const { createEventCalendar } = require('./src/utils/site-event-ics');
+const { regularHero, seasonalHeroes } = require('./svelte/pages/seasonal-hero.js');
+const { schoolTimeline } = require('./src/data/school-timeline.mjs');
+const { schoolHistory } = require('./src/data/school-history-copy.mjs');
 
 const express = require('express');
 const fs = require('fs');
@@ -8,12 +14,24 @@ const path = require('path');
 const crypto = require('crypto');
 const cookieParser = require('cookie-parser');
 const evaluationService = require('./src/services/evaluation-service');
-const { commonCriteria, maleCriteria, femaleCriteria } = require('./src/constants');
+const { classroomAttendanceView } = require('./src/utils/classroom-attendance-view.mjs');
+const siteEvents = require('./src/services/site-events-service');
+const publicGrade = require('./src/services/public-schedule-service');
+const { createSocialMetrics } = require('./src/services/social-metrics-service');
+const recruitment = require('./src/services/recruitment-service');
+const { selectionEvent, withRecruitmentEvent, RECRUITMENT_EVENT_PATH } = require('./src/services/recruitment-event');
+const ritmos = require('./src/data/ritmos.json');
+const siteContact = require('./src/data/site-contact.mjs');
+const { registerOfflineAuditionRoutes } = require('./src/routes/offline-audition-routes');
+const { registerGalleryRoutes } = require('./src/routes/gallery-routes');
+const { registerRecruitmentRoutes } = require('./src/routes/recruitment-routes');
+const { commonCriteria, maleCriteria, femaleCriteria, FIRST_ACCESS_CODE_MINUTES } = require('./src/constants');
 const { isAdminAuthenticated, getAdminPayload, setAdminCookie, clearAdminCookie } = require('./src/utils/admin-auth');
 const { isTeacherAuthenticated, setTeacherCookie, clearTeacherCookie, readTeacherPayload } = require('./src/utils/teacher-auth');
 const { buildResultsPdf, buildAttachmentDisposition, getDynamicTitle } = require('./src/services/pdf-service');
 const { buildResultsExcel } = require('./src/services/export-excel');
 const config = require('./src/config');
+const { publicIndexPaths, publicSeoFor, publicSiteOrigin } = require('./src/utils/public-seo.mjs');
 const {
   safeEqual,
   deriveKey,
@@ -34,6 +52,7 @@ const {
 } = require('./src/utils/rate-limit');
 const webauthnService = require('./src/services/webauthn-service');
 const { registerWebauthnRoutes } = require('./src/routes/webauthn-routes');
+const { registerFacultyRoutes } = require('./src/routes/faculty-routes');
 
 function validateSecurityConfig() {
   if (process.env.NODE_ENV !== 'production') return;
@@ -56,16 +75,24 @@ validateSecurityConfig();
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+app.set('trust proxy', 'loopback');
 app.locals.safeJson = safeJson;
+Object.assign(app.locals, siteContact);
+const publicOrigin = publicSiteOrigin(config.publicBaseUrl);
+app.locals.publicSeo = publicSeoFor(publicOrigin);
+const socialMetrics = createSocialMetrics({
+  instagramAccessToken: process.env.INSTAGRAM_ACCESS_TOKEN?.trim(),
+  youtubeApiKey: process.env.YOUTUBE_API_KEY?.trim(),
+});
 
 // --- Proteção contra força bruta (em memória; instância única) ---
 const FIFTEEN_MIN = 15 * 60 * 1000;
+const FIVE_MIN = 5 * 60 * 1000;
 const adminLoginByIp = new AttemptTracker({ maxAttempts: 5, windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
 const adminLoginGlobal = new AttemptTracker({ maxAttempts: 30, windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
-const teacherLoginByIpName = new AttemptTracker({ maxAttempts: 6, windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
-const teacherLoginByIp = new AttemptTracker({ maxAttempts: 25, windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
-const teacherLoginByName = new AttemptTracker({ maxAttempts: 40, windowMs: 60 * 60 * 1000, lockMs: FIFTEEN_MIN });
+const teacherLoginByIpName = new AttemptTracker({ maxAttempts: 6, windowMs: FIFTEEN_MIN, lockMs: FIVE_MIN });
+const teacherLoginByIp = new AttemptTracker({ maxAttempts: 25, windowMs: FIFTEEN_MIN, lockMs: FIVE_MIN });
+const teacherLoginByName = new AttemptTracker({ maxAttempts: 40, windowMs: 60 * 60 * 1000, lockMs: FIVE_MIN });
 const resetByIp = new AttemptTracker({ maxAttempts: 10, windowMs: FIFTEEN_MIN, lockMs: 30 * 60 * 1000 });
 const resetByName = new AttemptTracker({ maxAttempts: 10, windowMs: 30 * 60 * 1000, lockMs: 30 * 60 * 1000 });
 const teacherResetRequestLimiter = requestLimiter({
@@ -73,6 +100,10 @@ const teacherResetRequestLimiter = requestLimiter({
   max: 5,
   keyFn: req => getClientIp(req),
   message: 'Se os dados estiverem corretos, enviamos um código para o e-mail cadastrado. Válido por 30 minutos.',
+});
+const firstAccessSendLimit = requestLimiter({ windowMs: FIVE_MIN, max: 8 });
+const firstAccessSendPerTeacher = requestLimiter({
+  windowMs: FIVE_MIN, max: 3, keyFn: req => req.firstAccess.teacher.evaluatorId,
 });
 const pinByTeacher = new AttemptTracker({ maxAttempts: 10, windowMs: 10 * 60 * 1000, lockMs: 10 * 60 * 1000 });
 const pinByIp = new AttemptTracker({ maxAttempts: 40, windowMs: 10 * 60 * 1000, lockMs: 10 * 60 * 1000 });
@@ -96,7 +127,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+  const offlineWorkspace = req.path === '/audicao-offline/' || req.path === '/audicao-offline/index.html';
+  res.setHeader('Permissions-Policy',
+    (offlineWorkspace ? 'camera=(self)' : 'camera=()') + ', microphone=(), geolocation=(), payment=(), usb=()');
+  if (offlineWorkspace) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
@@ -127,6 +161,7 @@ app.use((req, res, next) => {
     || req.path.startsWith('/export_pdf')
     || req.path.startsWith('/export_excel')
     || req.path.startsWith('/api')
+    || req.path.startsWith('/avaliacao')
     || req.path.startsWith('/events')
     || req.path.startsWith('/login')
     || req.path.startsWith('/professor')
@@ -140,11 +175,26 @@ app.use((req, res, next) => {
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(cookieParser());
+app.get('/robots.txt', (_req, res) => {
+  res.type('text').send('User-agent: *\nAllow: /\n\nSitemap: ' + publicOrigin + '/sitemap.xml\n');
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  const urls = publicIndexPaths.map(pathname => '  <url><loc>' + publicOrigin + pathname + '</loc></url>');
+  res.type('xml').send(['<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n'));
+});
+
 app.use(express.static(path.join(__dirname, 'static')));
 
-// SEO: só a landing pública ("/") pode aparecer no Google; login, admin e avaliação levam noindex.
+app.get('/jornada', (_req, res) => res.redirect(301, '/audicao/'));
+
+const indexablePaths = new Set(publicIndexPaths.map(pathname => pathname.replace(/\/$/, '')));
 app.use((req, res, next) => {
-  if (req.path !== '/') res.set('X-Robots-Tag', 'noindex, nofollow');
+  const pathname = req.path.toLowerCase().replace(/\/$/, '');
+  if (!indexablePaths.has(pathname) || (pathname === '/seja-bolsista' && req.query.edicao !== undefined)) {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   next();
 });
 
@@ -169,6 +219,9 @@ app.set('views', path.join(__dirname, 'templates'));
 
 // Inicializar banco de dados
 evaluationService.initDb();
+siteEvents.initDb();
+publicGrade.initDb();
+recruitment.initDb();
 
 // Server-Sent Events: EventEmitter para comunicar mudanças ao cliente (PINs, sessões)
 const EventEmitter = require('events');
@@ -186,14 +239,6 @@ function adminAuthMiddleware(req, res, next) {
   next();
 }
 
-// Middleware de autenticação professor
-function teacherAuthMiddleware(req, res, next) {
-  if (!isTeacherAuthenticated(req)) {
-    return res.redirect('/login-teachers');
-  }
-  next();
-}
-
 // Middleware para permitir admin OU professor
 function adminOrTeacherAuthMiddleware(req, res, next) {
   if (isAdminAuthenticated(req) || isTeacherAuthenticated(req)) {
@@ -202,12 +247,12 @@ function adminOrTeacherAuthMiddleware(req, res, next) {
   if (req.path.startsWith('/admin')) {
     return res.redirect('/admin/login');
   } else {
-    return res.redirect('/login-teachers');
+    return res.redirect('/avaliacao');
   }
 }
 
 function isSecureRequest(req) {
-  return Boolean(req.secure || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
+  return req.secure;
 }
 
 // Helper para obter detalhes da sessão (admin ou professor)
@@ -262,10 +307,46 @@ function getAdminLocals(message = null, extra = {}) {
   };
 }
 
+function renderAuthForm(res, mode, message = null, status = 200, messageType = 'error', fallbackView = null, fields = {}) {
+  const view = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'auth-form.js'))
+    ? 'auth-form-svelte'
+    : fallbackView;
+  if (!view) throw new Error(`View de autenticação ausente para ${mode}.`);
+  return res.status(status).render(view, { mode, message, messageType, fields });
+}
+
+function renderAdminLogin(res, message = null, status = 200) {
+  const view = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'admin-login.js'))
+    ? 'admin-login-svelte'
+    : 'admin-login';
+  return res.status(status).render(view, { message, webauthn: webauthnService.publicConfig() });
+}
+
+function renderAdminDashboard(req, res, message = null, status = 200) {
+  res.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+  const view = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'admin.js'))
+    ? 'admin-svelte'
+    : 'adm';
+  return res.status(status).render(view, getAdminLocals.call({ req }, message));
+}
+
 // Chaves separadas por finalidade: um token de CSRF nunca vale como cookie de avaliação, etc.
 const ACCESS_MASTER = config.adminCookieValue || config.adminPassword || 'avali-local-secret';
 const EVALUATION_KEY = deriveKey(ACCESS_MASTER, 'evaluation');
 const CSRF_KEY = deriveKey(ACCESS_MASTER, 'csrf');
+const TEACHER_PORTRAIT_KEY = deriveKey(ACCESS_MASTER, 'teacher-login-portrait');
+const TEACHER_PORTRAIT_COOKIE = 'teacher_login_portrait';
+const TEACHER_PORTRAIT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function portraitCookieOptions(req) {
+  return { httpOnly: true, sameSite: 'strict', secure: isSecureRequest(req), path: '/api/check-teacher' };
+}
+
+function readRememberedTeacherPortrait(req, teacherId) {
+  const saved = readSignedPayload(req.cookies[TEACHER_PORTRAIT_COOKIE], TEACHER_PORTRAIT_KEY);
+  return saved?.id === teacherId && saved.pv === evaluationService.getTeacherAuthVersion(teacherId)
+    ? saved : null;
+}
 
 function isAjaxRequest(req) {
   return Boolean(req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.is('application/json'));
@@ -276,7 +357,7 @@ function respondAdminError(req, res, message, status = 400) {
   if (isAjaxRequest(req)) {
     return res.status(status).json({ ok: false, message });
   }
-  return res.status(status).render('adm', getAdminLocals({ type: 'error', text: message }));
+  return renderAdminDashboard(req, res, { type: 'error', text: message }, status);
 }
 
 function signAccessPayload(payload) {
@@ -343,7 +424,7 @@ function requireCsrf(req, res, next) {
   }
 
   if (req.is('application/json') || (req.accepts('json') && !req.accepts('html'))) {
-    return res.status(403).json({ success: false, message: 'Token CSRF inválido ou ausente.' });
+    return res.status(403).json({ success: false, code: 'CSRF_INVALID', message: 'Token CSRF inválido ou ausente.' });
   }
 
   return res.status(403).send('Token CSRF inválido ou ausente.');
@@ -375,14 +456,14 @@ function hasEvaluationAccess(req, turmaId, evaluatorName) {
   if (!payload || payload.type !== 'evaluation') return false;
   if (String(payload.evaluatorName) !== String(evaluatorName) || String(payload.turmaId) !== String(turmaId)) return false;
 
-  const activeSession = evaluationService.getActiveSessionForTurma(turmaId);
+  const activeSession = evaluationService.getOpenEvaluationSessionForTurma(turmaId);
   if (!activeSession) return false;
   return String(payload.sessionId) === String(activeSession.id);
 }
 
 function getTeacherSession(req) {
   const payload = readTeacherPayload(req.cookies['teacher_access']);
-  if (!payload) return null;
+  if (!payload || payload.mustChangePassword) return null;
   const teacher = evaluationService.getTeacherById(payload.evaluatorId);
   if (!teacher || teacher.name !== payload.evaluatorName) return null;
   return teacher;
@@ -391,7 +472,7 @@ function getTeacherSession(req) {
 function getLiveSessionState(turmaId = null) {
   const turmas = turmaId ? [{ id: turmaId }] : evaluationService.getTurmas();
   const activeTurmaIds = turmas
-    .filter(turma => Boolean(evaluationService.getActiveSessionForTurma(turma.id)))
+    .filter(turma => Boolean(evaluationService.getOpenEvaluationSessionForTurma(turma.id)))
     .map(turma => turma.id);
 
   return {
@@ -404,61 +485,228 @@ function getLiveSessionState(turmaId = null) {
 
 // Landing pública
 app.get('/', (req, res) => {
-  res.render('landing');
-});
-
-app.get('/em-breve', (req, res) => {
-  const indexHtml = fs.readFileSync(path.join(__dirname, 'templates', 'index.html'), 'utf8');
-  const svg = indexHtml.match(/<svg\b[\s\S]*?<\/svg>/i)?.[0] || '';
-  res.render('em-breve', { svg });
-});
-
-// Home - Login da avaliação
-app.get('/avaliacao', (req, res) => {
-  res.render('home', { 
-    message: req.query.message || null,
-    showForgot: false
+  const view = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'landing.js'))
+    ? 'landing-svelte'
+    : 'landing';
+  res.set('Cache-Control', 'no-cache');
+  const season = seasonalTheme();
+  const upcoming = withRecruitmentEvent(siteEvents.listPublishedUpcoming());
+  res.render(view, {
+    siteEvent: upcoming[0] ?? null,
+    heroEvents: upcoming.map(({ id, title, date, time, hasPoster, revision, href, kicker, recruitment, action }) => ({ id, title, date, time, hasPoster, revision, href, kicker, recruitment, action })),
+    season,
+    schoolYears: schoolAge(),
+    heroContent: seasonalHeroes[season] ?? regularHero,
+    ritmos,
+    schoolSchedule: publicGrade.listPublic(),
+    socialMetrics: socialMetrics.read(),
   });
 });
 
-app.get('/avaliacao/alterar-senha', (req, res) => {
-  const teacher = readTeacherPayload(req.cookies[TEACHER_COOKIE_NAME]);
-  if (!teacher) return res.redirect('/avaliacao?message=Faça login para continuar.');
-  if (!teacher.mustChangePassword) return res.redirect(`/turmas/${encodeURIComponent(teacher.evaluatorName)}`);
-  res.render('teacher-change-password', { message: null });
+app.get('/audicao', (_req, res) => {
+  res.render('jornada', { ritmos });
 });
 
-app.post('/avaliacao/alterar-senha', requireCsrf, (req, res) => {
+app.get('/horarios', (_req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.render('horarios', { schoolSchedule: publicGrade.listPublic() });
+});
+
+app.get('/nossa-historia', (_req, res) => {
+  const historySvelte = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'school-history.js'));
+  res.render('nossa-historia', { schoolTimeline, schoolHistory, historySvelte });
+});
+
+registerGalleryRoutes(app, { adminAuthMiddleware, requireCsrf });
+
+function respondWithPublicGrade(res, change) {
+  try {
+    const recordId = change?.();
+    return res.set('Cache-Control', 'no-store').json({ records: publicGrade.listAdmin(), recordId });
+  } catch (error) {
+    if (!(error instanceof publicGrade.ScheduleError)) throw error;
+    return res.status(error.status).json({ message: error.message });
+  }
+}
+
+app.get('/admin/grade-publica', adminAuthMiddleware, (_req, res) => respondWithPublicGrade(res));
+app.post('/admin/grade-publica', adminAuthMiddleware, requireCsrf, (req, res) =>
+  respondWithPublicGrade(res, () => publicGrade.save(req.body)));
+app.post('/admin/grade-publica/:id/arquivo', adminAuthMiddleware, requireCsrf, (req, res) =>
+  respondWithPublicGrade(res, () => publicGrade.setArchived(Number(req.params.id), req.body)));
+
+function publicEventListing(events) {
+  return events.map(event => ({
+    ...event, price: formatEventPrice(event.price), dateLabel: formatEventDate(event.date), start: eventStart(event.date, event.time),
+  }));
+}
+
+function eventArchiveQuery(query) {
+  const { ano = '', pagina = '1' } = query;
+  const page = Number(pagina);
+  if (typeof ano !== 'string' || (ano && !/^\d{4}$/.test(ano))
+    || typeof pagina !== 'string' || !/^[1-9]\d*$/.test(pagina) || !Number.isSafeInteger(page)) return null;
+  return { year: ano, page };
+}
+
+app.get('/eventos', (_req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  const events = publicEventListing(withRecruitmentEvent(siteEvents.listPublishedUpcoming()));
+  res.render('site-event-list', { events, archive: null, forecast: events.length ? null : monthlyBallForecast() });
+});
+
+app.get('/eventos/arquivo', (req, res) => {
+  const selection = eventArchiveQuery(req.query);
+  if (!selection) return res.redirect('/eventos/arquivo/');
+  const { events, ...archive } = siteEvents.listArchive(selection.year, selection.page, { publishedOnly: true });
+  res.set('Cache-Control', 'no-cache');
+  return res.render('site-event-list', { events: publicEventListing(events), archive: { ...archive, year: selection.year } });
+});
+
+// A selecao de bolsistas e um evento derivado: enquanto houver inscricao
+// aberta ele aparece na agenda, e some sozinho quando a janela fecha.
+app.get('/eventos/bolsistas', (_req, res) => res.redirect(RECRUITMENT_EVENT_PATH));
+
+app.get('/eventos/bolsistas/calendario.ics', (_req, res) => {
+  const recruitmentEvent = selectionEvent();
+  if (!recruitmentEvent || !recruitmentEvent.calendar) return res.status(404).end();
+  res.set('Cache-Control', 'no-cache');
+  return res.attachment('fenix-selecao-bolsistas.ics').type('text/calendar')
+    .send(createEventCalendar(recruitmentEvent, publicOrigin + RECRUITMENT_EVENT_PATH));
+});
+
+function sendEventPoster(req, res, publicOnly) {
+  const id = Number(req.params.id);
+  const poster = Number.isSafeInteger(id) && id > 0 ? siteEvents.getPoster(id, publicOnly) : null;
+  if (!poster) return res.status(404).end();
+  if (publicOnly) res.set('Cache-Control', 'no-cache');
+  return res.type(poster.type).send(poster.data);
+}
+
+app.get('/api/site-eventos/:id/cartaz', (req, res) => sendEventPoster(req, res, true));
+
+app.get(['/eventos/:id', '/eventos/:id/calendario.ics'], (req, res) => {
+  const id = Number(req.params.id);
+  const event = Number.isSafeInteger(id) && id > 0 ? siteEvents.getPublished(id) : null;
+  if (!event) return res.status(404).end();
+
+  const archived = event.date < schoolDate();
+  const canonicalUrl = publicOrigin + '/eventos/' + id;
+  const poster = event.hasPoster ? `/api/site-eventos/${id}/cartaz?v=${event.revision}` : null;
+  res.set('Cache-Control', 'no-cache');
+  if (req.path.endsWith('/calendario.ics')) {
+    if (archived) return res.status(404).end();
+    return res.attachment(`fenix-evento-${id}.ics`).type('text/calendar').send(createEventCalendar(event, canonicalUrl));
+  }
+  const start = eventStart(event.date, event.time);
+  const metadata = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    startDate: start,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: event.venue.split(/\r?\n/)[0], address: event.venue },
+    ...(poster ? { image: [new URL(poster, canonicalUrl).href] } : {}),
+    url: canonicalUrl,
+    ...(event.description ? { description: event.description } : {}),
+  };
+  const description = event.description || `${event.title} · ${formatEventDate(event.date)} · ${event.venue.replace(/\s+/g, ' ')}`;
+  return res.render('site-event', {
+    event: { ...event, price: formatEventPrice(event.price) }, canonicalUrl, poster, description, metadata: archived ? null : metadata, start, archived,
+    countdown: archived ? '' : eventCountdown(event.date), dateLabel: formatEventDate(event.date),
+  });
+});
+
+registerRecruitmentRoutes(app, { adminAuthMiddleware, requireCsrf, isSecureRequest });
+registerOfflineAuditionRoutes(app, { getTeacherSession, hasEvaluationAccess, requireCsrf });
+
+// Home - Login da avaliação
+app.get('/login-teachers', (req, res) => res.redirect('/avaliacao'));
+
+app.get('/avaliacao', (req, res) => {
+  const loginView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'login.js'))
+    ? 'home-svelte'
+    : 'home';
+  const teacher = getTeacherSession(req);
+  res.render(loginView, {
+    message: req.query.message || null,
+    webauthn: webauthnService.publicConfig(),
+    signedInProfileName: teacher && evaluationService.getTeacherPhotoVersion(teacher.id) ? teacher.name : '',
+  });
+});
+
+function requireFirstAccess(req, res, next) {
   const teacher = readTeacherPayload(req.cookies[TEACHER_COOKIE_NAME]);
   if (!teacher) return res.redirect('/avaliacao?message=Faça login para continuar.');
   if (!teacher.mustChangePassword) return res.redirect(`/turmas/${encodeURIComponent(teacher.evaluatorName)}`);
+  req.firstAccess = { teacher, binding: csrfBinding(req) };
+  return next();
+}
 
+const firstAccessPath = '/avaliacao/alterar-senha';
+
+function renderFirstAccess(req, res, message = null, status = 200, submittedEmail = '') {
+  const { teacher, binding } = req.firstAccess;
+  const account = evaluationService.getTeacherById(teacher.evaluatorId);
+  const state = evaluationService.firstAccessState(teacher.evaluatorId, binding);
+  const mode = (state?.verified || evaluationService.canActivateWithoutEmail(account)) ? 'teacher-change' : state ? 'teacher-verify-email' : 'teacher-send-email';
+  return renderAuthForm(res, mode, message, status, 'error', 'teacher-change-password', {
+    email: account?.email ? '' : submittedEmail || state?.email || '',
+    hasEmail: Boolean(account?.email),
+    canEditEmail: !account?.email,
+    emailConfirmed: Boolean(state?.verified),
+    codeMinutes: FIRST_ACCESS_CODE_MINUTES,
+  });
+}
+
+app.get(firstAccessPath, requireFirstAccess, (req, res) => renderFirstAccess(req, res));
+
+app.post(firstAccessPath, requireCsrf, requireFirstAccess, async (req, res, next) => {
+  const { teacher, binding } = req.firstAccess;
+  const { action } = req.body;
+  if (action === 'send-code') {
+    return firstAccessSendLimit(req, res, () => firstAccessSendPerTeacher(req, res, async () => {
+      const email = typeof req.body.email === 'string' ? req.body.email.trim().slice(0, 255) : '';
+      try {
+        const { error } = await evaluationService.sendFirstAccessCode(teacher.evaluatorId, binding, email);
+        return error ? renderFirstAccess(req, res, error, 400, email) : res.redirect(303, firstAccessPath);
+      } catch (error) {
+        return next(error);
+      }
+    }));
+  }
+  if (action === 'verify-code') {
+    const code = typeof req.body.code === 'string' ? req.body.code.trim() : '';
+    if (evaluationService.confirmFirstAccessCode(teacher.evaluatorId, binding, code)) return res.redirect(303, firstAccessPath);
+    return renderFirstAccess(req, res, 'Código inválido ou expirado. Confira o e-mail ou solicite outro código.', 400);
+  }
+  if (action !== 'save-password') return renderFirstAccess(req, res, 'Escolha uma opção para continuar.', 400);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   const password2 = typeof req.body.password2 === 'string' ? req.body.password2 : '';
+  const fail = (message) => renderFirstAccess(req, res, message, 400);
   if (password !== password2) {
-    return res.status(400).render('teacher-change-password', { message: 'As senhas não coincidem.' });
+    return fail('As senhas não coincidem.');
   }
-  if (password.trim() === '1532') {
-    return res.status(400).render('teacher-change-password', { message: 'Escolha uma senha diferente da padrão 1532.' });
+  if (password.trim() === evaluationService.DEFAULT_TEACHER_PASSWORD) {
+    return fail('Escolha uma senha diferente da padrão 1532.');
   }
   const passwordError = validatePassword(password, { name: teacher.evaluatorName });
-  if (passwordError) {
-    return res.status(400).render('teacher-change-password', { message: passwordError });
-  }
+  if (passwordError) return fail(passwordError);
 
   try {
-    evaluationService.changeTeacherPassword(teacher.evaluatorId, password);
-    setTeacherCookie(res, teacher.evaluatorId, teacher.evaluatorName, isSecureRequest(req), { mustChangePassword: false });
-    return res.redirect(`/turmas/${encodeURIComponent(teacher.evaluatorName)}`);
+    evaluationService.completeFirstAccess(teacher.evaluatorId, binding, password);
   } catch (error) {
-    return res.status(400).render('teacher-change-password', { message: error.message || 'Não foi possível atualizar a senha.' });
+    return fail(error.message || 'Não foi possível concluir o primeiro acesso.');
   }
+  setTeacherCookie(res, teacher.evaluatorId, teacher.evaluatorName, isSecureRequest(req));
+  return res.redirect(`/turmas/${encodeURIComponent(teacher.evaluatorName)}`);
 });
 
 const teacherResetMessage = 'Se os dados estiverem corretos, enviamos um código para o e-mail cadastrado. Válido por 30 minutos.';
 
 function renderTeacherForgot(req, res, message = null, status = 200) {
-  return res.status(status).render('teacher-forgot', { message });
+  return renderAuthForm(res, 'teacher-forgot', message, status, 'success', 'teacher-forgot');
 }
 
 app.get(['/avaliacao/esqueci-senha', '/professor/esqueci-senha'], (req, res) => {
@@ -475,7 +723,7 @@ app.post(['/avaliacao/esqueci-senha', '/professor/esqueci-senha'], requireCsrf, 
 });
 
 function renderTeacherReset(req, res, message = null, status = 200) {
-  return res.status(status).render('teacher-reset', { message });
+  return renderAuthForm(res, 'teacher-reset', message, status, 'error', 'teacher-reset');
 }
 
 app.get(['/avaliacao/redefinir-senha', '/professor/redefinir-senha'], (req, res) => {
@@ -520,6 +768,14 @@ app.post('/login', async (req, res) => {
   // 1. Verificar Professor
   const loginName = String(name || '').trim().slice(0, 200);
   const loginPassword = typeof password === 'string' ? password : '';
+  const json = req.accepts(['html', 'json']) === 'json';
+  const failure = (status, message) => {
+    if (json) return res.status(status).json({ message });
+    const view = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'login.js')) ? 'home-svelte' : 'home';
+    return res.status(status === 401 ? 200 : status).render(view, {
+      message, professorName: loginName, webauthn: webauthnService.publicConfig(),
+    });
+  };
   const loginIp = getClientIp(req);
   const loginPairs = [
     [teacherLoginByIpName, `${loginIp}|${loginName.toLowerCase()}`],
@@ -528,17 +784,17 @@ app.post('/login', async (req, res) => {
   ];
   const loginWait = lockedForAny(loginPairs);
   if (loginWait) {
-    return res.status(429).render('home', { message: tooManyAttemptsMessage(loginWait) });
+    return failure(429, tooManyAttemptsMessage(loginWait));
   }
 
-  const teacher = evaluationService.verifyTeacher(loginName, loginPassword);
+  const teacher = loginPassword.length <= 128
+    ? evaluationService.verifyTeacher(loginName, loginPassword, { consumeTemporaryAccess: true })
+    : null;
   if (!teacher) {
     failAll(loginPairs);
-    return res.render('home', { 
-      message: 'Professor ou senha inválidos.',
-      showForgot: true,
-      professorName: loginName
-    });
+    return failure(401, loginPassword === evaluationService.DEFAULT_TEACHER_PASSWORD
+      ? 'A senha 1532 vale apenas para o primeiro acesso. Use sua senha pessoal ou clique em “Esqueci a senha”.'
+      : 'Professor ou senha inválidos.');
   }
 
   clearAll([loginPairs[0]]);
@@ -546,27 +802,152 @@ app.post('/login', async (req, res) => {
     mustChangePassword: teacher.mustChangePassword,
   });
 
-  if (teacher.mustChangePassword) return res.redirect('/avaliacao/alterar-senha');
-
-  // 2. Redirecionar para seleção de turmas
-  res.redirect(`/turmas/${encodeURIComponent(teacher.name)}`);
+  const redirect = teacher.mustChangePassword
+    ? '/avaliacao/alterar-senha'
+    : `/turmas/${encodeURIComponent(teacher.name)}`;
+  return json ? res.json({ redirect }) : res.redirect(redirect);
 });
 
-// API: Verificar se professor está cadastrado (para validação em tempo real no login)
+// A foto só acompanha a confirmação na sessão do professor ou no navegador em que ele saiu.
 app.post('/api/check-teacher', checkTeacherLimiter, (req, res) => {
-  const { name } = req.body;
-  if (!name || typeof name !== 'string') {
-    return res.json({ exists: false });
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const teacher = name.length >= 2 && name.length <= 200 ? evaluationService.getTeacherByName(name) : null;
+  if (!teacher) return res.json({ exists: false });
+
+  const session = readTeacherPayload(req.cookies[TEACHER_COOKIE_NAME]);
+  const ownSession = session?.evaluatorId === teacher.id && !session.mustChangePassword;
+  const remembered = !session && readRememberedTeacherPortrait(req, teacher.id);
+  const photo = ownSession || remembered ? evaluationService.getTeacherPhoto(teacher.id) : null;
+  if (photo && (ownSession || remembered.version === photo.updatedAt)) {
+    return res.json({ exists: true, portrait: `data:image/jpeg;base64,${photo.data.toString('base64')}` });
   }
-  res.json({ exists: Boolean(evaluationService.getTeacherByName(name)) });
+  res.json({ exists: true });
+});
+
+// --- Foto de perfil do professor ---
+// O navegador reduz a imagem para 256x256 JPEG e envia como data URL (sem dependências novas).
+const TEACHER_PHOTO_DATA_URL = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/;
+const TEACHER_PHOTO_MAX_DATA_URL_LENGTH = 90 * 1024;
+
+function getTeacherForPhoto(req, res) {
+  const teacher = readTeacherPayload(req.cookies['teacher_access']);
+  if (!teacher || teacher.mustChangePassword) {
+    res.status(401).json({ success: false, message: 'Faça login para alterar a foto.' });
+    return null;
+  }
+  return teacher;
+}
+
+app.post('/teacher/foto', requireCsrf, (req, res) => {
+  const teacher = getTeacherForPhoto(req, res);
+  if (!teacher) return;
+
+  const image = typeof req.body?.image === 'string' ? req.body.image : '';
+  if (image.length > TEACHER_PHOTO_MAX_DATA_URL_LENGTH) {
+    return res.status(413).json({ success: false, message: 'A imagem é grande demais.' });
+  }
+
+  const match = TEACHER_PHOTO_DATA_URL.exec(image);
+  if (!match) {
+    return res.status(400).json({ success: false, message: 'Envie uma imagem JPEG válida.' });
+  }
+
+  try {
+    const version = evaluationService.setTeacherPhoto(teacher.evaluatorId, Buffer.from(match[1], 'base64'));
+    res.json({ success: true, version });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+app.post('/teacher/foto/remover', requireCsrf, (req, res) => {
+  const teacher = getTeacherForPhoto(req, res);
+  if (!teacher) return;
+
+  evaluationService.clearTeacherPhoto(teacher.evaluatorId);
+  res.clearCookie(TEACHER_PORTRAIT_COOKIE, portraitCookieOptions(req));
+  res.json({ success: true });
+});
+
+// --- E-mail de recuperação cadastrado pelo próprio professor ---
+// Aparece como aviso na página de turmas; o professor pode adiar ("Agora não").
+function getTeacherForEmail(req, res) {
+  const teacher = readTeacherPayload(req.cookies['teacher_access']);
+  if (!teacher || teacher.mustChangePassword) {
+    res.status(401).json({ success: false, message: 'Faça login para continuar.' });
+    return null;
+  }
+  return teacher;
+}
+
+app.post('/teacher/email', requireCsrf, (req, res) => {
+  const teacher = getTeacherForEmail(req, res);
+  if (!teacher) return;
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+  const emailConfirm = typeof req.body?.emailConfirm === 'string' ? req.body.emailConfirm.trim() : '';
+  if (email.toLowerCase() !== emailConfirm.toLowerCase()) {
+    return res.status(400).json({ success: false, message: 'Os e-mails não coincidem.' });
+  }
+
+  try {
+    evaluationService.setOwnTeacherEmail(teacher.evaluatorId, email);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+app.post('/teacher/email/depois', requireCsrf, (req, res) => {
+  const teacher = getTeacherForEmail(req, res);
+  if (!teacher) return;
+
+  evaluationService.snoozeTeacherEmailPrompt(teacher.evaluatorId);
+  res.json({ success: true });
+});
+
+// Qualquer professor ou admin autenticado pode ver as fotos; visitantes não.
+app.get('/teacher/foto/:id', adminOrTeacherAuthMiddleware, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const photo = Number.isInteger(id) && id > 0 ? evaluationService.getTeacherPhoto(id) : null;
+  if (!photo) return res.status(404).end();
+
+  res.set({
+    'Content-Type': 'image/jpeg',
+    'Content-Length': String(photo.data.length),
+    'Cache-Control': 'private, max-age=3600',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.send(photo.data);
 });
 
 app.post('/teacher/logout', requireCsrf, (req, res) => {
+  const teacher = readTeacherPayload(req.cookies[TEACHER_COOKIE_NAME]);
+  const version = teacher && !teacher.mustChangePassword
+    ? evaluationService.getTeacherPhotoVersion(teacher.evaluatorId) : null;
   clearTeacherAccessCookiesAndRelatedCookies(req, res);
+  if (version) {
+    const token = signPayload({
+      id: teacher.evaluatorId, version, pv: teacher.pv, exp: Date.now() + TEACHER_PORTRAIT_AGE_MS,
+    }, TEACHER_PORTRAIT_KEY);
+    res.cookie(TEACHER_PORTRAIT_COOKIE, token, { ...portraitCookieOptions(req), maxAge: TEACHER_PORTRAIT_AGE_MS });
+  } else {
+    res.clearCookie(TEACHER_PORTRAIT_COOKIE, portraitCookieOptions(req));
+  }
   res.redirect('/avaliacao');
 });
 
 // Página de Seleção de Turmas
+function getPortalTurmas(evaluatorId) {
+  return evaluationService.getTurmas().map(({ id, name, teacher_id, teacher_name }) => ({
+    id,
+    name,
+    teacher_name,
+    hasActiveEvaluation: Boolean(evaluationService.getOpenEvaluationSessionForTurma(id)),
+    isResponsible: teacher_id === evaluatorId,
+  }));
+}
+
 app.get('/turmas/:name', (req, res) => {
   const evaluatorName = req.params.name; // o Express já decodifica os parâmetros
   const teacher = readTeacherPayload(req.cookies['teacher_access']);
@@ -576,13 +957,7 @@ app.get('/turmas/:name', (req, res) => {
     return res.redirect(`/turmas/${encodeURIComponent(teacher.evaluatorName)}`);
   }
 
-  const turmas = evaluationService.getTurmas().map(turma => {
-    const activeSession = evaluationService.getActiveSessionForTurma(turma.id);
-    return {
-      ...turma,
-      hasActiveEvaluation: Boolean(activeSession),
-    };
-  });
+  const turmas = getPortalTurmas(teacher.evaluatorId);
   const activeEvaluationTurmas = turmas
     .filter(turma => turma.hasActiveEvaluation)
     .map(turma => ({
@@ -591,8 +966,16 @@ app.get('/turmas/:name', (req, res) => {
       teacher_name: turma.teacher_name,
     }));
 
-  res.render('turmas', {
+  const turmasView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'turmas.js'))
+    ? 'turmas-svelte'
+    : 'turmas';
+  res.render(turmasView, {
     evaluatorName,
+    evaluatorId: teacher.evaluatorId,
+    photoVersion: evaluationService.getTeacherPhotoVersion(teacher.evaluatorId),
+    hasEmail: Boolean(evaluationService.getTeacherById(teacher.evaluatorId)?.email),
+    needsEmailPrompt: evaluationService.shouldPromptTeacherEmail(teacher.evaluatorId),
+    webauthn: webauthnService.publicConfig(),
     turmas,
     activeEvaluationTurmas,
     message: req.query.message || null,
@@ -615,16 +998,20 @@ app.get('/turmas/:name/:turmaId', (req, res) => {
 
   const candidates = evaluationService.getCandidatesByTurma(turmaId);
   const attendanceSummary = evaluationService.getAttendanceSummary(turmaId);
-  const activeSession = evaluationService.getActiveSessionForTurma(turmaId);
+  const activeSession = evaluationService.getOpenEvaluationSessionForTurma(turmaId);
 
-  res.render('turma-sala', {
+  const roomView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'room.js'))
+    ? 'turma-sala-svelte'
+    : 'turma-sala';
+  res.render(roomView, {
     evaluatorName: teacher.evaluatorName,
     turma,
     candidates,
     attendanceSummary,
-    activeSession,
+    activeSession: Boolean(activeSession),
     canManageAttendance: teacher.evaluatorId === turma.teacher_id,
     message: req.query.message || null,
+    messageType: req.query.type === 'success' ? 'success' : 'error',
   });
 });
 
@@ -648,9 +1035,9 @@ app.post('/turmas/:name/:turmaId/aulas', requireCsrf, (req, res) => {
 
   try {
     evaluationService.setAttendanceForTurma(turmaId, req.body);
-    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}`);
+    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?type=success&message=${encodeURIComponent('Presença atualizada com sucesso.')}#frequencia`);
   } catch (error) {
-    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?message=${encodeURIComponent(error.message)}`);
+    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?message=${encodeURIComponent(error.message)}#frequencia`);
   }
 });
 
@@ -675,9 +1062,9 @@ app.post('/turmas/:name/:turmaId/ritmos', requireCsrf, (req, res) => {
   try {
     const { ritmosAvaliados } = req.body;
     evaluationService.updateTurmaRitmos(turmaId, ritmosAvaliados);
-    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}`);
+    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?type=success&message=${encodeURIComponent('Ritmos atualizados com sucesso.')}#ritmos`);
   } catch (error) {
-    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?message=${encodeURIComponent(error.message || 'Erro ao atualizar ritmos.')}`);
+    res.redirect(`/turmas/${encodeURIComponent(evaluatorName)}/${turmaId}?message=${encodeURIComponent(error.message || 'Erro ao atualizar ritmos.')}#ritmos`);
   }
 });
 
@@ -720,6 +1107,10 @@ app.post('/turmas/evaluate-access', requireCsrf, (req, res) => {
 });
 
 
+app.get('/evaluation-offline-shell', (_req, res) => {
+  res.render('avaliacao-svelte', { offlineShell: true });
+});
+
 // Avaliação (Corrigido para carregar notas salvas)
 app.get('/evaluate/:name', (req, res) => {
   const evaluatorName = req.params.name; // o Express já decodifica os parâmetros
@@ -734,6 +1125,7 @@ app.get('/evaluate/:name', (req, res) => {
   const attendanceSummary = evaluationService.getAttendanceSummary(turmaId);
   const candidates = evaluationService.getCandidatesByTurma(turmaId).map(candidate => ({
     ...candidate,
+    displayName: candidate.name.trim().split(/\s+/).slice(0, 2).join(' '),
     presence: attendanceSummary[candidate.id]?.label || candidate.presence,
   }));
 
@@ -749,7 +1141,17 @@ app.get('/evaluate/:name', (req, res) => {
 
   const turma = evaluationService.getTurmaById(turmaId);
 
-  res.render('avaliacao', {
+  const evaluationView = fs.existsSync(path.join(__dirname, 'static', 'evaluation-svelte', 'evaluation.js'))
+    ? 'avaliacao-svelte'
+    : 'avaliacao';
+
+  const session = evaluationService.getOpenEvaluationSessionForTurma(turmaId);
+  res.render(evaluationView, {
+    offline: {
+      owner: teacher.evaluatorId,
+      session: session.id,
+      expiresAt: Math.min(Date.now() + 6 * 60 * 60 * 1000, Date.parse(session.expires_at) || Infinity),
+    },
     evaluatorName,
     turmaId,
     turma,
@@ -860,16 +1262,23 @@ app.get('/results', adminAuthMiddleware, (req, res) => {
       timeoutMinutes: config.evaluatorOnlineWindowMinutes,
     };
 
-  res.render('resultados', {
+  const resultsView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'results.js'))
+    ? 'resultados-svelte'
+    : 'resultados';
+  const resultPage = {
     ...report,
     turmas: activeTurmas,
     activeTurmas,
     selectedTurmaId: turmaId || '',
     liveEvaluatorStatus,
     sessionClosed: !hasLiveSession,
+    updatedAt: new Date().toISOString(),
     canExportPdf: false,
     dynamicTitle: getDynamicTitle(report),
-  });
+  };
+  res.vary('Accept');
+  if (req.accepts(['html', 'json']) === 'json') return res.json(resultPage);
+  return res.render(resultsView, resultPage);
 });
 
 // Exportar PDF (também com filtro opcional por turma)
@@ -920,7 +1329,7 @@ app.get('/export_pdf/history/:eventId', adminAuthMiddleware, async (req, res) =>
 app.get('/export_excel', adminAuthMiddleware, async (req, res) => {
   try {
     const turmaId = req.query.turmaId ? parseInt(req.query.turmaId, 10) : null;
-    const report = evaluationService.getResultsReport(turmaId);
+    const report = evaluationService.getResultsReport(turmaId, { includeExportScores: true });
     const buffer = await buildResultsExcel(report);
 
     const filename = turmaId ? `resultados-turma-${turmaId}.xlsx` : 'resultados.xlsx';
@@ -968,30 +1377,35 @@ app.get('/export_excel/history/:eventId', adminAuthMiddleware, async (req, res) 
 // Login Admin
 app.get('/admin/login', (req, res) => {
   const message = req.query.erro === 'sessao_expirada' ? 'A sessão de emergência expirou. Entre novamente.' : null;
-  res.render('admin-login', { message });
+  renderAdminLogin(res, message);
 });
 
 app.post('/admin/login', (req, res) => {
+  const json = req.accepts(['html', 'json']) === 'json';
+  const rejectLogin = (message, status) => json
+    ? res.status(status).json({ message })
+    : renderAdminLogin(res, message, status);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   const adminIp = getClientIp(req);
   const adminPairs = [[adminLoginByIp, adminIp], [adminLoginGlobal, 'admin']];
   const adminWait = lockedForAny(adminPairs);
   if (adminWait) {
-    return res.status(429).render('admin-login', { message: tooManyAttemptsMessage(adminWait) });
+    return rejectLogin(tooManyAttemptsMessage(adminWait), 429);
   }
   
   if (config.adminPassword && safeEqual(password, config.adminPassword)) {
     clearAll(adminPairs);
     setAdminCookie(res, isSecureRequest(req));
+    if (json) return res.json({ redirect: '/admin' });
     return res.redirect('/admin');
   }
   
   failAll(adminPairs);
-  res.status(401).render('admin-login', { message: 'Senha incorreta.' });
+  return rejectLogin('Senha incorreta.', 401);
 });
 
 app.get('/admin/forgot', (req, res) => {
-  res.render('admin-forgot', { message: null });
+  renderAuthForm(res, 'admin-forgot', null, 200, 'success', 'admin-forgot');
 });
 
 app.post('/admin/forgot', requireCsrf, adminResetRequestLimiter, async (req, res) => {
@@ -1001,11 +1415,11 @@ app.post('/admin/forgot', requireCsrf, adminResetRequestLimiter, async (req, res
   } catch (error) {
     console.error('Falha ao enviar código de emergência do admin:', error.message);
   }
-  res.render('admin-forgot', { message: genericMessage });
+  renderAuthForm(res, 'admin-forgot', genericMessage, 200, 'success', 'admin-forgot');
 });
 
 app.get('/admin/emergency-login', (req, res) => {
-  res.render('admin-emergency-login', { message: null });
+  renderAuthForm(res, 'admin-emergency', null, 200, 'error', 'admin-emergency-login');
 });
 
 app.post('/admin/emergency-login', requireCsrf, (req, res) => {
@@ -1013,12 +1427,12 @@ app.post('/admin/emergency-login', requireCsrf, (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const pairs = [[adminEmergencyLoginByIp, ip], [adminEmergencyLoginGlobal, 'admin-emergency']];
   const wait = lockedForAny(pairs);
-  if (wait) return res.status(429).render('admin-emergency-login', { message: tooManyAttemptsMessage(wait) });
+  if (wait) return renderAuthForm(res, 'admin-emergency', tooManyAttemptsMessage(wait), 429, 'error', 'admin-emergency-login');
 
   const result = evaluationService.consumeAdminResetCode(email, req.body.code);
   if (!result.ok) {
     failAll(pairs);
-    return res.status(401).render('admin-emergency-login', { message: 'E-mail ou código inválido ou expirado.' });
+    return renderAuthForm(res, 'admin-emergency', 'E-mail ou código inválido ou expirado.', 401, 'error', 'admin-emergency-login');
   }
 
   clearAll(pairs);
@@ -1036,11 +1450,74 @@ app.post('/admin/logout', adminAuthMiddleware, requireCsrf, (req, res) => {
 
 // Admin Dashboard
 app.get('/admin', adminAuthMiddleware, (req, res) => {
-  res.render('adm', getAdminLocals.call({ req }, req.query.message ? { type: req.query.type, text: req.query.message } : null));
+  renderAdminDashboard(req, res, req.query.message ? { type: req.query.type, text: req.query.message } : null);
+});
+
+app.get('/admin/session-status', adminAuthMiddleware, (req, res) => {
+  const sessions = evaluationService.getActiveSessions().map(({ id, turma_id, turma_name, code, expires_at }) => ({ id, turma_id, turma_name, code, expires_at }));
+  return res.json({ sessions, activeCount: evaluationService.getActiveEvaluatorStatus().activeCount, now: Date.now() });
+});
+
+app.get('/admin/semester-preflight', adminAuthMiddleware, (_req, res) => {
+  res.json({ sessions: evaluationService.getSemesterPreflight() });
+});
+
+app.get('/admin/site-eventos', adminAuthMiddleware, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { visao, busca = '', situacao = '' } = req.query;
+  if (visao !== undefined) {
+    const selection = eventArchiveQuery(req.query);
+    if (!selection || typeof visao !== 'string' || !Object.hasOwn(siteEvents.studioViews, visao)
+      || typeof busca !== 'string' || busca.length > 120 || !['', 'publicado', 'rascunho'].includes(situacao)) {
+      return res.status(400).json({ ok: false, message: 'Confira os filtros dos eventos.' });
+    }
+    return res.json(siteEvents.listStudio({ ...selection, view: visao, search: busca.trim(), editorial: situacao }));
+  }
+  res.json({ events: siteEvents.listUpcoming() });
+});
+
+app.get('/admin/site-eventos/arquivo', adminAuthMiddleware, (req, res) => {
+  const selection = eventArchiveQuery(req.query);
+  if (!selection) return res.status(400).json({ ok: false, message: 'Informe um ano e uma página válidos.' });
+  return res.json(siteEvents.listArchive(selection.year, selection.page));
+});
+
+app.get('/admin/site-eventos/:id/cartaz', adminAuthMiddleware, (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  return sendEventPoster(req, res, false);
+});
+
+const eventUpload = express.raw({ type: 'multipart/form-data', limit: siteEvents.MAX_POSTER_BYTES + 16 * 1024 });
+app.post('/admin/site-eventos', adminAuthMiddleware, requireCsrf, (req, res, next) => {
+  eventUpload(req, res, (error) => {
+    if (error?.status === 413) return res.status(413).json({ ok: false, message: 'O cartaz deve ter até 5 MB.' });
+    return next(error);
+  });
+}, async (req, res) => {
+  if (!Buffer.isBuffer(req.body)) return res.status(415).json({ ok: false, message: 'Formato de envio inválido.' });
+  let form;
+  try {
+    const upload = new Response(req.body, { headers: { 'Content-Type': req.get('Content-Type') } });
+    form = await upload.formData();
+  } catch {
+    return res.status(400).json({ ok: false, message: 'Não foi possível ler o formulário do evento.' });
+  }
+  try {
+    const id = await siteEvents.saveEvent(form);
+    return res.json({ ok: true, id, event: siteEvents.getEvent(id), events: siteEvents.listUpcoming() });
+  } catch (error) {
+    if (!(error instanceof siteEvents.EventError)) throw error;
+    return res.status(error.status).json({ ok: false, message: error.message });
+  }
 });
 
 // SSE endpoint para clientes ouvirem eventos do servidor (PINs / sessões)
 app.get('/events', requireLiveAuth, (req, res) => {
+  const watchAuditions = req.query.auditions === '1';
+  if (watchAuditions && !getTeacherSession(req)) {
+    return res.status(401).json({ ok: false, message: 'Faça login para continuar.' });
+  }
+
   const sseIp = getClientIp(req);
   if (sseTotal >= SSE_MAX_TOTAL || (sseConnections.get(sseIp) || 0) >= SSE_MAX_PER_IP) {
     return res.status(429).json({ ok: false, message: 'Muitas conexões abertas.' });
@@ -1053,9 +1530,25 @@ app.get('/events', requireLiveAuth, (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders && res.flushHeaders();
 
+  let lastAuditions;
+  function sendAuditions() {
+    // Uma sessão pode expirar sem que a Secretaria envie um evento.
+    const teacher = getTeacherSession(req);
+    if (!teacher) {
+      res.end();
+      return;
+    }
+    const snapshot = JSON.stringify(getPortalTurmas(teacher.id));
+    if (snapshot !== lastAuditions) {
+      res.write(`event: auditions_status\ndata: ${snapshot}\n\n`);
+      lastAuditions = snapshot;
+    }
+  }
+
   // batimento periódico: mantém a conexão viva atrás do túnel e detecta clientes mortos
   const heartbeat = setInterval(() => {
-    try { res.write(': ping\n\n'); } catch (e) { /* ignore */ }
+    if (watchAuditions) sendAuditions();
+    if (!res.writableEnded) res.write(': ping\n\n');
   }, SSE_HEARTBEAT_MS);
   if (typeof heartbeat.unref === 'function') heartbeat.unref();
 
@@ -1071,7 +1564,7 @@ app.get('/events', requireLiveAuth, (req, res) => {
   // Envia um ping inicial para confirmar conexão
   send({ event: 'connected', time: new Date().toISOString() });
 
-  const handler = (payload) => send(payload);
+  const handler = watchAuditions ? sendAuditions : send;
   serverEvents.on('session', handler);
 
   req.on('close', () => {
@@ -1083,27 +1576,44 @@ app.get('/events', requireLiveAuth, (req, res) => {
     serverEvents.removeListener('session', handler);
     try { res.end(); } catch (e) {}
   });
+  if (watchAuditions) sendAuditions();
 });
 
 // Gerar Código de Sessão
 app.post('/admin/generate-code', adminAuthMiddleware, requireCsrf, (req, res) => {
-  const { turmaId } = req.body;
-  const code = evaluationService.generateSessionCode(turmaId);
-  const turma = evaluationService.getTurmas().find(t => t.id == turmaId);
+  const turmaId = Number(req.body.turmaId);
+  if (!Number.isSafeInteger(turmaId) || turmaId < 1 || !evaluationService.getTurmaById(turmaId)) {
+    return respondAdminError(req, res, 'Selecione uma turma válida.');
+  }
+  evaluationService.generateSessionCode(turmaId);
   // Emite evento para clientes informando que uma sessão foi iniciada (PIN gerado)
   try {
     app.locals.serverEvents.emit('session', { event: 'session_started', turmaId: Number(turmaId) });
   } catch (e) {}
 
-  res.redirect('/admin#audicao');
+  if (isAjaxRequest(req)) return res.json({ ok: true });
+  return res.redirect('/admin#audicao');
 });
 
 // Encerrar Sessão
 app.post('/admin/end-session', adminAuthMiddleware, requireCsrf, (req, res) => {
-  evaluationService.endCurrentSession();
-  try { app.locals.serverEvents.emit('session', { event: 'session_ended' }); } catch (e) {}
+  let turmaId;
+  if (req.body.turmaId !== undefined || req.body.sessionId !== undefined) {
+    turmaId = Number(req.body.turmaId);
+    const sessionId = Number(req.body.sessionId);
+    if (!Number.isSafeInteger(turmaId) || turmaId < 1 || !Number.isSafeInteger(sessionId) || sessionId < 1) {
+      return respondAdminError(req, res, 'Selecione uma sessão válida.');
+    }
+    if (!evaluationService.endSessionByTurma(turmaId, sessionId)) {
+      return respondAdminError(req, res, 'A sessão selecionada mudou ou já foi encerrada.', 409);
+    }
+  } else {
+    evaluationService.endCurrentSession();
+  }
+  try { app.locals.serverEvents.emit('session', { event: 'session_ended', turmaId }); } catch (e) {}
 
-  res.redirect('/admin#audicao');
+  if (isAjaxRequest(req)) return res.json({ ok: true });
+  return res.redirect('/admin#audicao');
 });
 
 app.post('/admin/close-evaluation', adminAuthMiddleware, requireCsrf, (req, res) => {
@@ -1112,7 +1622,7 @@ app.post('/admin/close-evaluation', adminAuthMiddleware, requireCsrf, (req, res)
     try { app.locals.serverEvents.emit('session', { event: 'session_closed', turmaId: Number(req.body.turmaId) }); } catch (e) {}
     res.redirect('/admin#audicao');
   } catch (error) {
-    res.render('adm', getAdminLocals({ type: 'error', text: error.message }));
+    renderAdminDashboard(req, res, { type: 'error', text: error.message });
   }
 });
 
@@ -1128,7 +1638,18 @@ app.post('/admin/close-semester', adminAuthMiddleware, requireCsrf, (req, res) =
     turmaIds = turmaIds.map(id => parseInt(id, 10)).filter(Boolean);
 
     if (turmaIds.length === 0) {
-      return res.render('adm', getAdminLocals({ type: 'error', text: 'Nenhuma turma selecionada para fechamento.' }));
+      if (isAjaxRequest(req)) return respondAdminError(req, res, 'Nenhuma turma selecionada para fechamento.');
+      return renderAdminDashboard(req, res, { type: 'error', text: 'Nenhuma turma selecionada para fechamento.' });
+    }
+
+    if (isAjaxRequest(req)) {
+      const reviewed = req.body.sessionIds;
+      const active = evaluationService.getActiveSessions();
+      const key = (ids) => ids.map(Number).sort((a, b) => a - b).join(',');
+      if (!Array.isArray(reviewed) || key(reviewed) !== key(active.map(session => session.id))
+        || key(turmaIds) !== key(active.map(session => session.turma_id))) {
+        return respondAdminError(req, res, 'As sessões mudaram. Abra a revisão novamente antes de fechar o semestre.', 409);
+      }
     }
 
     const result = evaluationService.closeSemesterForTurmas(turmaIds, 'admin', { preserveSnapshots: true });
@@ -1145,9 +1666,11 @@ app.post('/admin/close-semester', adminAuthMiddleware, requireCsrf, (req, res) =
       result.successes.forEach(tid => app.locals.serverEvents.emit('session', { event: 'session_closed', turmaId: Number(tid) }));
     } catch (e) {}
 
-    res.render('adm', getAdminLocals({ type: errorCount ? 'error' : 'success', text: messages.join(' ') }));
+    if (isAjaxRequest(req)) return res.json({ ok: errorCount === 0, message: messages.join(' '), successCount, errorCount });
+    return renderAdminDashboard(req, res, { type: errorCount ? 'error' : 'success', text: messages.join(' ') });
   } catch (error) {
-    res.render('adm', getAdminLocals({ type: 'error', text: String(error.message || error) }));
+    if (isAjaxRequest(req)) return respondAdminError(req, res, 'Não foi possível concluir o fechamento. Confira o histórico antes de tentar novamente.', 500);
+    return renderAdminDashboard(req, res, { type: 'error', text: String(error.message || error) });
   }
 });
 
@@ -1155,27 +1678,31 @@ app.post('/admin/close-semester', adminAuthMiddleware, requireCsrf, (req, res) =
 app.post('/admin/reopen-semester', adminAuthMiddleware, requireCsrf, (req, res) => {
   try {
     const turmaId = req.body.turmaId ? parseInt(req.body.turmaId, 10) : null;
-    if (!turmaId) return res.render('adm', getAdminLocals({ type: 'error', text: 'Turma não informada.' }));
+    if (!turmaId) return renderAdminDashboard(req, res, { type: 'error', text: 'Turma não informada.' });
 
     const code = evaluationService.reopenSemesterForTurma(turmaId, 'admin');
     try { app.locals.serverEvents.emit('session', { event: 'session_started', turmaId: Number(turmaId) }); } catch (e) {}
-    res.render('adm', getAdminLocals({ type: 'success', text: `Semestre reaberto. Novo código de sessão: ${code}` }));
+    renderAdminDashboard(req, res, { type: 'success', text: `Semestre reaberto. Novo código de sessão: ${code}` });
   } catch (error) {
-    res.render('adm', getAdminLocals({ type: 'error', text: String(error.message || error) }));
+    renderAdminDashboard(req, res, { type: 'error', text: String(error.message || error) });
   }
 });
 
-// Adicionar Professor
+function showTemporaryTeacherAccess(req, res, access) {
+  res.set('Cache-Control', 'no-store');
+  if (req.xhr) return res.json({ ok: true, ...access });
+  return res.render('admin-teacher-access', { access });
+}
+
 app.post('/admin/teacher/add', adminAuthMiddleware, requireCsrf, (req, res) => {
   const { name, email } = req.body;
-  const password = String(req.body.password || '').trim();
   const teacherName = cleanText(name, 100);
-  if (!teacherName) {
-    return respondAdminError(req, res, 'Informe o nome do professor.');
-  }
-  if (password && password !== '1532') {
-    const teacherPasswordError = validatePassword(password, { name: teacherName });
-    if (teacherPasswordError) return respondAdminError(req, res, teacherPasswordError);
+  if (!teacherName) return respondAdminError(req, res, 'Informe o nome do professor.');
+
+  const password = String(req.body.password || '').trim();
+  if (password && password !== evaluationService.DEFAULT_TEACHER_PASSWORD) {
+    const error = validatePassword(password, { name: teacherName });
+    if (error) return respondAdminError(req, res, error);
   }
 
   try {
@@ -1183,8 +1710,15 @@ app.post('/admin/teacher/add', adminAuthMiddleware, requireCsrf, (req, res) => {
   } catch (error) {
     return respondAdminError(req, res, error.message || 'Não foi possível cadastrar o professor.');
   }
+  return renderAdminDashboard(req, res, { type: 'success', text: `Professor ${teacherName} cadastrado.` });
+});
 
-  res.render('adm', getAdminLocals({ type: 'success', text: `Professor ${teacherName} cadastrado.` }));
+app.post('/admin/teacher/temporary-access', adminAuthMiddleware, requireCsrf, (req, res) => {
+  try {
+    return showTemporaryTeacherAccess(req, res, evaluationService.issueTemporaryTeacherAccess(Number(req.body.teacherId)));
+  } catch (error) {
+    return respondAdminError(req, res, error.message || 'Não foi possível gerar a credencial.');
+  }
 });
 
 app.post('/admin/teacher/update', adminAuthMiddleware, requireCsrf, (req, res) => {
@@ -1192,7 +1726,7 @@ app.post('/admin/teacher/update', adminAuthMiddleware, requireCsrf, (req, res) =
   const email = req.body.email;
   const password = String(req.body.password || '').trim();
 
-  if (password && password !== '1532') {
+  if (password) {
     const passwordError = validatePassword(password);
     if (passwordError) return respondAdminError(req, res, passwordError);
   }
@@ -1203,12 +1737,15 @@ app.post('/admin/teacher/update', adminAuthMiddleware, requireCsrf, (req, res) =
     return respondAdminError(req, res, error.message || 'Não foi possível atualizar o professor.');
   }
 
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Dados do professor atualizados.' }));
+  renderAdminDashboard(req, res, { type: 'success', text: 'Dados do professor atualizados.' });
 });
 
 app.post('/admin/teacher/reset-code', adminAuthMiddleware, requireCsrf, (req, res) => {
   try {
     const teacherId = Number.parseInt(req.body.teacherId, 10);
+    if (Number(evaluationService.getTeacherById(teacherId)?.must_change_password) === 1) {
+      throw new Error('O professor recebe o código por e-mail no primeiro acesso.');
+    }
     const { pin, expiresAt } = evaluationService.generateResetPin(teacherId);
     const isAjax = req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest';
     if (isAjax) return res.json({ ok: true, pin, expiresAt });
@@ -1227,17 +1764,22 @@ app.post('/admin/teacher/reset-password', adminAuthMiddleware, requireCsrf, (req
   if (newPasswordError) {
     return respondAdminError(req, res, newPasswordError);
   }
+  if (!evaluationService.getTeacherById(Number(teacherId))) {
+    return respondAdminError(req, res, 'Professor ativo não encontrado.');
+  }
   evaluationService.resetTeacherPassword(teacherId, newPassword);
 
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Senha redefinida com sucesso.' }));
+  renderAdminDashboard(req, res, { type: 'success', text: 'Senha redefinida com sucesso.' });
 });
 
-// Remover Professor
-app.post('/admin/teacher/delete', adminAuthMiddleware, requireCsrf, (req, res) => {
-  const { teacherId } = req.body;
-  evaluationService.deleteTeacher(teacherId);
-
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Professor removido com sucesso.' }));
+// Aceita também a ação das versões anteriores da Secretaria.
+app.post(['/admin/teacher/deactivate', '/admin/teacher/delete'], adminAuthMiddleware, requireCsrf, (req, res) => {
+  try {
+    evaluationService.deactivateTeacher(Number(req.body.teacherId));
+    return renderAdminDashboard(req, res, { type: 'success', text: 'Acesso do professor desativado. As avaliações foram preservadas.' });
+  } catch (error) {
+    return respondAdminError(req, res, error.message);
+  }
 });
 
 // Criar Turma
@@ -1253,7 +1795,9 @@ app.post('/admin/turma/add', adminAuthMiddleware, requireCsrf, (req, res) => {
   }
   evaluationService.createTurma(turmaName, turmaTeacherId, cleanText(ritmosAvaliados, 200));
 
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Turma criada com sucesso.' }));
+  const message = 'Turma criada com sucesso.';
+  if (isAjaxRequest(req)) return renderAdminDashboard(req, res, { type: 'success', text: message });
+  return res.redirect(303, `/admin?type=success&message=${encodeURIComponent(message)}#turmas`);
 });
 
 app.post('/admin/turma/ritmos', adminOrTeacherAuthMiddleware, requireCsrf, (req, res) => {
@@ -1269,9 +1813,9 @@ app.post('/admin/turma/ritmos', adminOrTeacherAuthMiddleware, requireCsrf, (req,
     }
 
     evaluationService.updateTurmaRitmos(turmaId, ritmosAvaliados);
-    res.redirect(`/admin/turma/${turmaId}?success=1`);
+    res.redirect(`/admin/turma/${turmaId}?type=success&message=${encodeURIComponent('Ritmos atualizados com sucesso.')}#ritmos`);
   } catch (error) {
-    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao atualizar ritmos.')}`);
+    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao atualizar ritmos.')}#ritmos`);
   }
 });
 
@@ -1291,35 +1835,37 @@ app.post('/admin/candidate/add', adminAuthMiddleware, requireCsrf, (req, res) =>
     turma_id: turmaId ? parseInt(turmaId, 10) : null 
   });
 
-  res.render('adm', getAdminLocals({ type: 'success', text: `Aluno ${name} cadastrado com sucesso!` }));
+  renderAdminDashboard(req, res, { type: 'success', text: `Aluno ${name} cadastrado com sucesso!` });
+});
+
+app.post('/admin/candidate/bulk/preview', adminAuthMiddleware, requireCsrf, (req, res) => {
+  try {
+    const preview = evaluationService.previewCandidatesBulk(req.body);
+    return res.json({ ok: true, preview });
+  } catch (error) {
+    return res.status(400).json({ ok: false, message: error.message });
+  }
 });
 
 app.post('/admin/candidate/bulk', adminAuthMiddleware, requireCsrf, (req, res) => {
-  const isAjax = req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest';
-  const { turmaId, gender, status, names } = req.body;
-  const list = (Array.isArray(names) ? names : String(names || '').split(/\r?\n/))
-    .map(name => cleanText(name, 120))
-    .filter(Boolean)
-    .slice(0, 500);
-
-  if (!turmaId || !list.length) {
-    const message = 'Informe a turma e ao menos um nome.';
-    if (isAjax) return res.status(400).json({ ok: false, message });
-    return res.redirect('/admin#alunos');
-  }
-
+  const isAjax = req.xhr;
   try {
-    const result = evaluationService.addCandidatesBulk({
-      turmaId: Number.parseInt(turmaId, 10),
-      gender: gender === 'male' ? 'male' : 'female',
-      status: status === 'Auxiliar' ? 'Auxiliar' : 'Bolsista',
-      names: list,
-    });
-    const message = `${result.created} aluno(s) adicionado(s).${result.skipped.length ? ` ${result.skipped.length} ignorado(s).` : ''}`;
-    if (isAjax) return res.json({ ok: true, message, ...result });
+    const result = evaluationService.addCandidatesBulk(req.body);
+    if (result.preview) {
+      if (!isAjax) return res.redirect('/admin#alunos');
+      return res.status(409).json({ ok: false, message: 'A lista mudou. Confira a nova prévia antes de salvar.', preview: result.preview });
+    }
+    const added = result.created === 1 ? '1 aluno cadastrado.' : `${result.created} alunos cadastrados.`;
+    const skipped = result.skipped.length;
+    const message = added + (skipped ? ` ${skipped === 1 ? '1 nome ignorado' : `${skipped} nomes ignorados`}.` : '');
+    if (isAjax) {
+      const turmaId = Number(req.body.turmaId);
+      const candidates = evaluationService.getCandidatesByTurma(turmaId);
+      return res.json({ ok: true, message, ...result, turmaId, candidates });
+    }
     return res.redirect('/admin#alunos');
   } catch (error) {
-    if (isAjax) return res.status(500).json({ ok: false, message: error.message });
+    if (isAjax) return res.status(400).json({ ok: false, message: error.message });
     return res.redirect('/admin#alunos');
   }
 });
@@ -1328,9 +1874,9 @@ app.post('/admin/candidate/status', adminAuthMiddleware, requireCsrf, (req, res)
   const { candidateId, status, turmaId } = req.body;
   try {
     evaluationService.updateCandidateStatus(candidateId, status);
-    res.redirect(`/admin/turma/${turmaId}`);
+    res.redirect(`/admin/turma/${turmaId}#alunos`);
   } catch (error) {
-    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao atualizar status.')}`);
+    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao atualizar status.')}#alunos`);
   }
 });
 
@@ -1345,31 +1891,34 @@ app.post('/admin/turma/candidate/remove', adminAuthMiddleware, requireCsrf, (req
   try {
     const candidate = evaluationService.removeCandidateFromTurma(candidateId, turmaId);
     const name = candidate?.name || 'Aluno';
-    res.redirect(`/admin/turma/${turmaId}?type=success&message=${encodeURIComponent(`“${name}” desvinculado da turma.`)}`);
+    res.redirect(`/admin/turma/${turmaId}?type=success&message=${encodeURIComponent(`“${name}” desvinculado da turma.`)}#alunos`);
   } catch (error) {
-    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao desvincular aluno.')}`);
+    res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao desvincular aluno.')}#alunos`);
   }
 });
 
 // Vincular Alunos à Turma
-app.post('/admin/turma/assign', adminAuthMiddleware, requireCsrf, (req, res) => {
-  const { turmaId, candidates } = req.body;
-
-  // 1. Remove APENAS os alunos que já estavam nesta turma específica
-  const allCands = evaluationService.getCandidatesByTurma('all');
-  allCands.forEach(c => {
-    // Só remove se o aluno estiver vinculado a ESTA turma
-    if (c.turma_id == turmaId) {
-      evaluationService.assignCandidateToTurma(c.id, null);
-    }
-  });
-
-  // 2. Vincula os selecionados
-  if (Array.isArray(candidates)) {
-    candidates.forEach(id => evaluationService.assignCandidateToTurma(id, turmaId));
+app.get('/admin/turma/:id/vinculos', adminAuthMiddleware, (req, res) => {
+  const turmaId = Number(req.params.id);
+  if (!evaluationService.getTurmas().some(({ id }) => id === turmaId)) {
+    return res.status(404).json({ message: 'A turma não está mais disponível.' });
   }
+  const students = evaluationService.getCandidatesByTurma('all')
+    .map(({ id, name, turma_id }) => ({ id, name, turma_id }));
+  return res.json({ students });
+});
 
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Alunos vinculados com sucesso.' }));
+app.post('/admin/turma/assign', adminAuthMiddleware, requireCsrf, (req, res) => {
+  const { turmaId, candidates, snapshot } = req.body;
+  const isId = (value) => ['string', 'number'].includes(typeof value)
+    && /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+  const selected = [candidates ?? []].flat();
+  if (!isId(turmaId) || !selected.every(isId) || (snapshot !== undefined && typeof snapshot !== 'string')) {
+    return respondAdminError(req, res, 'Confira a turma e os alunos selecionados.');
+  }
+  const error = evaluationService.replaceTurmaCandidates(Number(turmaId), selected.map(Number), snapshot);
+  if (error) return respondAdminError(req, res, error, 409);
+  renderAdminDashboard(req, res, { type: 'success', text: 'Alunos vinculados com sucesso.' });
 });
 
 // Visualizar detalhes de uma turma (lista de alunos)
@@ -1388,16 +1937,19 @@ app.get('/admin/turma/:id', adminOrTeacherAuthMiddleware, async (req, res) => {
   }
   
   const candidates = evaluationService.getCandidatesByTurma(turmaId);
-  const attendanceSummary = evaluationService.getAttendanceSummary(turmaId);
+  const attendanceView = classroomAttendanceView(turma.total_aulas, evaluationService.getAttendanceSummary(turmaId));
   
-  res.render('admin-turma-detalhes', {
+  const detailView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'admin-turma.js'))
+    ? 'admin-turma-svelte'
+    : 'admin-turma-detalhes';
+  res.render(detailView, {
     isAdmin,
     isTeacher,
     user,
     ...getAuthDetails(req),
     turma,
     candidates,
-    attendanceSummary,
+    attendanceView,
     message: req.query.message ? {
       type: req.query.type === 'success' ? 'success' : 'error',
       text: req.query.message,
@@ -1422,19 +1974,22 @@ app.post('/admin/turma/:id/aulas', adminOrTeacherAuthMiddleware, requireCsrf, (r
   }
 });
 
-app.post('/admin/candidate/delete', adminAuthMiddleware, requireCsrf, (req, res) => {
+function handleCandidateDeletion(req, res, onlyUnassigned) {
   const candidateId = Number(req.body.candidateId || req.body.id);
   const isAjax = req.xhr || req.headers.accept?.includes('application/json');
   try {
-    if (!candidateId) throw new Error('ID do aluno inválido.');
-    const result = evaluationService.deleteCandidate(candidateId);
+    if (!Number.isSafeInteger(candidateId) || candidateId <= 0) throw new Error('ID do aluno inválido.');
+    const result = evaluationService.deleteCandidate(candidateId, { onlyUnassigned });
     if (isAjax) return res.json({ ok: true, ...result });
     return res.redirect('/admin#alunos');
   } catch (error) {
     if (isAjax) return res.status(400).json({ ok: false, error: error.message || 'Erro ao remover aluno.' });
     return res.redirect(`/admin#alunos`);
   }
-});
+}
+
+app.post('/admin/candidate/delete', adminAuthMiddleware, requireCsrf, (req, res) => handleCandidateDeletion(req, res, false));
+app.post('/admin/candidate/unassigned/delete', adminAuthMiddleware, requireCsrf, (req, res) => handleCandidateDeletion(req, res, true));
 
 // Rota para renomear a turma (Admin)
 app.post('/admin/turma/rename', adminAuthMiddleware, requireCsrf, (req, res) => {
@@ -1442,24 +1997,30 @@ app.post('/admin/turma/rename', adminAuthMiddleware, requireCsrf, (req, res) => 
     try {
         evaluationService.updateTurmaName(turmaId, cleanText(newName, 100));
         // Redireciona de volta para a página de detalhes da turma com mensagem de sucesso
-        res.redirect(`/admin/turma/${turmaId}?type=success&message=${encodeURIComponent('Nome da turma atualizado com sucesso.')}`);
+        res.redirect(`/admin/turma/${turmaId}?type=success&message=${encodeURIComponent('Nome da turma atualizado com sucesso.')}#configuracoes`);
     } catch (error) {
-        res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao renomear turma.')}`);
+        res.redirect(`/admin/turma/${turmaId}?type=error&message=${encodeURIComponent(error.message || 'Erro ao renomear turma.')}#configuracoes`);
     }
 });
 
 // Excluir Turma
 app.post('/admin/turma/delete', adminAuthMiddleware, requireCsrf, (req, res) => {
   const { turmaId } = req.body;
+  if (recruitment.usesTurma(Number(turmaId))) {
+    return respondAdminError(req, res, 'Esta turma está vinculada a uma seleção de bolsistas em andamento.', 409);
+  }
   evaluationService.deleteTurma(turmaId);
 
-  res.render('adm', getAdminLocals({ type: 'success', text: 'Turma removida com sucesso.' }));
+  renderAdminDashboard(req, res, { type: 'success', text: 'Turma removida com sucesso.' });
 });
 
 // Histórico de Avaliações (Lista)
 app.get('/results/history', adminAuthMiddleware, (req, res) => {
   const history = evaluationService.getEvaluationHistory();
-  res.render('historico', {
+  const historyView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'history.js'))
+    ? 'historico-svelte'
+    : 'historico';
+  res.render(historyView, {
     history,
     message: req.query.message ? {
       type: req.query.type === 'success' ? 'success' : 'error',
@@ -1482,7 +2043,10 @@ app.get('/results/history/:eventId', adminAuthMiddleware, (req, res) => {
   const report = evaluationService.getEvaluationHistoryReport(req.params.eventId);
   if (!report) return res.status(404).send('Histórico não encontrado');
 
-  res.render('resultados', {
+  const resultsView = fs.existsSync(path.join(__dirname, 'static', 'app-svelte', 'results.js'))
+    ? 'resultados-svelte'
+    : 'resultados';
+  res.render(resultsView, {
     ...report,
     turmas: evaluationService.getTurmas(),
     selectedTurmaId: report.event.turma_id || '',
@@ -1493,6 +2057,7 @@ app.get('/results/history/:eventId', adminAuthMiddleware, (req, res) => {
 });
 
 // --- Login por biometria (WebAuthn) ---
+registerFacultyRoutes(app, { adminAuthMiddleware, requireCsrf, getAdminPayload, cleanText, showTemporaryTeacherAccess, respondAdminError });
 registerWebauthnRoutes(app, {
   requireCsrf,
   getTeacherSession,
@@ -1500,6 +2065,7 @@ registerWebauthnRoutes(app, {
   setTeacherCookie,
   isSecureRequest,
   isAdminAuthenticated,
+  getAdminPayload,
   setAdminCookie,
 });
 
@@ -1530,7 +2096,13 @@ const PORT = config.port;
 const HOST = config.host;
 
 if (require.main === module) {
-app.listen(PORT, HOST, () => {
+app.listen(PORT, HOST, (error) => {
+  if (error) {
+    console.error(`Falha ao iniciar o servidor em ${HOST}:${PORT} — ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
   console.log(`\n🎯 Servidor rodando em:`);
   
   const urls = getNetworkUrls(HOST, PORT, config.publicBaseUrl);
@@ -1552,6 +2124,7 @@ app.listen(PORT, HOST, () => {
   });
   
   console.log('');
+  socialMetrics.start();
 });
 }
 

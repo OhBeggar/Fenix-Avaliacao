@@ -1,0 +1,120 @@
+[
+  {
+    "nome": "Forró",
+    "resumo": "Dos festejos de São João para a pista de dança.",
+    "desc": "O forró se formou nas festas populares do Nordeste, especialmente nos festejos de São João. Uma história popular liga o nome aos bailes abertos ao público, anunciados como “For All” por ingleses que trabalhavam nas ferrovias. Os registros históricos apontam para “forrobodó”, palavra já usada para designar bailes populares.",
+    "fonte": {
+      "nome": "Correios",
+      "url": "https://www.correios.com.br/educacao-e-cultura/filatelia/arquivos/editais-2022/edital_20_2022_serie_america_forro_web.pdf"
+    }
+  },
+  {
+    "nome": "Bolero",
+    "resumo": "Uma dança a dois ao som de canções românticas.",
+    "desc": "O bolero latino-americano ganhou forma em Cuba e criou uma tradição igualmente forte no México. Suas letras sobre amores e despedidas fizeram da canção uma forma de dizer em voz alta o que às vezes era difícil falar. Nos salões, essa mesma música é dançada a dois.",
+    "fonte": {
+      "nome": "UNESCO",
+      "url": "https://ich.unesco.org/es/RL/bolero-identidad-emocion-y-poesia-hecho-cancion-01990?RL=01990"
+    }
+  },
+  {
+    "nome": "Samba de Gafieira",
+    "resumo": "O samba dançado a dois, nascido nos bailes do Rio.",
+    "desc": "No Rio de Janeiro, o samba ganhou uma forma de dançar a dois nos bailes populares. A dança incorporou passos de estilos que já circulavam na cidade, como o maxixe. As gafieiras, salões onde esses bailes aconteciam, deram nome à dança.",
+    "fonte": {
+      "nome": "Revista O Mosaico",
+      "url": "https://periodicos.unespar.edu.br/mosaico/article/view/4606"
+    }
+  },
+  {
+    "nome": "Soltinho",
+    "resumo": "Giros e improviso com influência do swing.",
+    "desc": "O soltinho se desenvolveu nos salões brasileiros com influências de danças como o swing norte-americano. A mão vira ponto de encontro para abrir espaço, girar e improvisar. Essa liberdade também aparece na escolha da música, que pode ir do rock dos anos 1950 a outros ritmos de batida marcada.",
+    "fonte": {
+      "nome": "História das danças de salão",
+      "url": "https://editorapantanal.com.br/ebooks/2024/espetaculo-itinerante-historia-das-dancas-de-salao-volume-i-2a-edicao/ebook.pdf"
+    }
+  },
+  {
+    "nome": "Salsa",
+    "resumo": "Batidas caribenhas que ganharam força em Nova York.",
+    "desc": "A salsa ganhou força nos bairros porto-riquenhos de Nova York nas décadas de 1960 e 1970. Músicos reuniram ritmos afro-cubanos, tradições porto-riquenhas e jazz. A gravadora Fania levou esse som a um público maior, e diferentes cidades criaram seus próprios jeitos de dançar salsa.",
+    "fonte": {
+      "nome": "Smithsonian",
+      "url": "https://latino.si.edu/exhibitions/presente/latino-identity/cuatro"
+    }
+  },
+  {
+    "nome": "Tango",
+    "resumo": "A dança de salão das duas margens do Rio da Prata.",
+    "desc": "O tango nasceu nos bairros populares de Buenos Aires e Montevidéu, nas duas margens do Rio da Prata. Ali, tradições de comunidades afrodescendentes, crioulas e imigrantes europeias se encontraram. A dança passou dos bailes locais para pistas no mundo inteiro.",
+    "fonte": {
+      "nome": "UNESCO",
+      "url": "https://ich.unesco.org/es/RL/el-tango-00258?RL=00258"
+    }
+  },
+  {
+    "nome": "Zouk",
+    "resumo": "A lambada reinventada ao som do zouk caribenho.",
+    "desc": "O zouk brasileiro surgiu no início dos anos 1990, quando dançarinos de lambada adaptaram seus passos a outras músicas, entre elas o zouk caribenho. Essa mudança abriu espaço para movimentos mais alongados e deu origem a uma dança brasileira com variações desenvolvidas em diferentes cidades.",
+    "fonte": {
+      "nome": "Brazilian Zouk Dance Council",
+      "url": "https://www.brazilianzoukcouncil.com/educational/history/zouk-variations"
+    }
+  },
+  {
+    "nome": "Lambada",
+    "resumo": "Guitarras do Pará e influências caribenhas na pista.",
+    "desc": "A lambada tem raízes na música do Pará, onde guitarras elétricas dialogavam com ritmos amazônicos e caribenhos. Em Barcarena, Mestre Vieira compôs uma lambada inspirada numa baleia que apareceu na região. A faixa entrou no disco “Lambadas das Quebradas”, lançado em 1978.",
+    "fonte": {
+      "nome": "Revista Opus",
+      "url": "https://www.scielo.br/j/opus/a/SydfTkKK4yNsQ5ZxGYtgYZn/?lang=pt"
+    }
+  },
+  {
+    "nome": "Calypso",
+    "resumo": "O brega paraense em ritmo acelerado e com guitarras marcantes.",
+    "desc": "Nos bailes do Pará, o brega ganhou arranjos mais acelerados com guitarras marcantes e influências caribenhas. Essa vertente ficou conhecida como calypso paraense. Joelma e Chimbinha levaram o som a todo o país com a Banda Calypso, cujo repertório também aparece nas mostras da Fênix.",
+    "fonte": {
+      "nome": "Fundação Casa de Rui Barbosa",
+      "url": "https://rubi.casaruibarbosa.gov.br/xmlui/handle/20.500.11997/7195"
+    }
+  },
+  {
+    "nome": "Bachata",
+    "resumo": "O encontro do bolero com os ritmos da República Dominicana.",
+    "desc": "Na República Dominicana, a bachata nasceu do encontro entre o bolero e ritmos afro-antilhanos, entre eles o son cubano e o merengue. A guitarra marca o som, e a dança foi sendo aprendida em festas e encontros, de uma geração para a outra.",
+    "fonte": {
+      "nome": "UNESCO",
+      "url": "https://ich.unesco.org/es/RL/musica-y-baile-de-la-bachata-dominicana-01514?RL=01514"
+    }
+  },
+  {
+    "nome": "Kizomba",
+    "resumo": "Uma dança a dois desenvolvida em Angola.",
+    "desc": "A kizomba tomou forma em Angola entre os anos 1980 e 1990. Seu jeito de dançar a dois se espalhou para além do país, ganhou espaço em Portugal e chegou a bailes e festivais de dança em vários lugares, inclusive no Brasil.",
+    "fonte": {
+      "nome": "Governo de Angola",
+      "url": "https://mirempet.gov.ao/web/efemerides/249"
+    }
+  },
+  {
+    "nome": "Valsa",
+    "resumo": "Giros a dois inspirados nos salões europeus.",
+    "desc": "A valsa se popularizou nos salões europeus do século XIX. Em Viena, Johann Strauss Filho compôs “O Danúbio Azul”, uma das valsas mais conhecidas até hoje. A música em três tempos sustenta os giros do casal pela pista.",
+    "fonte": {
+      "nome": "Wien Museum",
+      "url": "https://shop.wienmuseum.at/en/tickets/ticket-locations/johann-strauss-wohnung"
+    }
+  },
+  {
+    "nome": "Lady Style",
+    "resumo": "Modalidade da Fênix dedicada ao público feminino.",
+    "desc": "Na dança de salão, o styling trabalha como cada dançarina expressa a música com os braços, os passos e os giros. Esse trabalho faz parte de diferentes estilos e já apareceu nas mostras da escola em coreografias de Bachata e Zouk.",
+    "opcional": true,
+    "fonte": {
+      "nome": "Universidade Livre de Berlim",
+      "url": "https://www.fu-sport.de/angebote/aktueller_zeitraum/_Bachata_Lady_Styling.html"
+    }
+  }
+]

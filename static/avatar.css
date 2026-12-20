@@ -1,0 +1,260 @@
+/* Foto de perfil do professor: menu do avatar + modal de recorte/envio */
+.profile {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.profile-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--accent, #c43e52);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #c43e52, #8e2436);
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.profile-avatar:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(196, 62, 82, .28);
+}
+
+.profile-avatar:focus-visible {
+    outline: 3px solid rgba(196, 62, 82, .45);
+    outline-offset: 2px;
+}
+
+/* .turmas-header img define height/filter para a logo; aqui a foto preenche o círculo */
+.turmas-header .profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: none;
+}
+
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 190px;
+    padding: 6px;
+    background: var(--surface, #fff);
+    border: 1px solid var(--line, #e8dcd1);
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(42, 22, 20, .18);
+}
+
+/* display do componente anula o atributo hidden, então reforçamos */
+.profile-menu[hidden],
+.profile-menu button[hidden],
+.photo-modal[hidden] {
+    display: none !important;
+}
+
+.profile-menu button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink, #2a1614);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.profile-menu button:hover,
+.profile-menu button:focus-visible {
+    background: var(--accent-light, #fbeaec);
+    outline: none;
+}
+
+.profile-menu .danger {
+    color: #8e2436;
+}
+
+.profile-notice {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 31;
+    width: max-content;
+    max-width: 260px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #2a1614;
+    color: #fff;
+    font-size: .85rem;
+    box-shadow: 0 10px 24px rgba(42, 22, 20, .25);
+}
+
+.photo-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(20, 10, 10, .55);
+}
+
+.photo-modal-card {
+    width: min(100%, 360px);
+    padding: 24px;
+    text-align: center;
+    background: var(--surface, #fff);
+    color: var(--ink, #2a1614);
+    border: 1px solid var(--line, #e8dcd1);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+
+.photo-modal-card h2 {
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+}
+
+.photo-modal-preview {
+    display: block;
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 12px;
+    border: 3px solid var(--accent, #c43e52);
+    border-radius: 50%;
+}
+
+.photo-modal-hint {
+    margin: 0 0 6px;
+    color: var(--muted, #7b6a63);
+    font-size: .85rem;
+}
+
+.photo-modal-status {
+    min-height: 1.3em;
+    margin: 0 0 12px;
+    color: #8e2436;
+    font-size: .88rem;
+}
+
+.photo-modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.photo-modal-actions button {
+    padding: 10px 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.photo-modal-actions .photo-cancel {
+    border: 1px solid var(--line, #e8dcd1);
+    background: transparent;
+    color: var(--ink, #2a1614);
+}
+
+.photo-modal-actions .photo-save {
+    border: 1px solid #8e2436;
+    background: #8e2436;
+    color: #fff;
+}
+
+.photo-modal-actions button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+/* Aviso para cadastrar o e-mail de recuperação */
+.email-modal-card {
+    width: min(100%, 420px);
+    text-align: left;
+}
+
+.email-modal-card h2 {
+    text-align: center;
+}
+
+.email-why {
+    margin: 0 0 10px;
+    color: var(--ink, #2a1614);
+    font-size: .92rem;
+    line-height: 1.5;
+}
+
+.email-field {
+    display: block;
+    margin: 12px 0 0;
+}
+
+.email-field span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted, #7b6a63);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.email-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line, #e8dcd1);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink, #2a1614);
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.email-field input:focus-visible {
+    outline: 2px solid rgba(196, 62, 82, .55);
+    outline-offset: 1px;
+}
+
+.email-modal-card .photo-modal-status {
+    margin-top: 12px;
+    margin-bottom: 8px;
+}
+
+.email-modal-card .photo-modal-hint {
+    text-align: center;
+}
+
+/* O cabeçalho precisa ficar acima da grade de turmas; senão os cartões cobrem o menu do perfil. */
+.turmas-header {
+    position: relative;
+    z-index: 20;
+}
+
+.profile .profile-menu {
+    min-width: 240px;
+}
+
+.profile .profile-menu button {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: .92rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    white-space: nowrap;
+}

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 
-const port = Number.parseInt(process.env.PORT || '5000', 10);
+const defaultPort = 5008;
+const port = Number.parseInt(process.env.PORT, 10);
 const host = process.env.HOST || '0.0.0.0';
 const adminPassword = process.env.ADMIN_PASSWORD || '';
 const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
@@ -54,7 +55,7 @@ function hashValue(value) {
 }
 
 module.exports = {
-    port: Number.isNaN(port) ? 5000 : port,
+    port: Number.isNaN(port) ? defaultPort : port,
     host,
     publicBaseUrl,
     webauthn: resolveWebauthn(),

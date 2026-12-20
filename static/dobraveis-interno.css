@@ -1,0 +1,137 @@
+/* Em janelas baixas, preserve espaço para digitar e para as ações principais. */
+@media (min-width: 600px) and (max-height: 500px), (vertical-viewport-segments: 2) {
+    body.login-body:has(> #login-app) { padding-block: 10px; }
+    #login-app .container { padding-block: 12px; }
+    #login-app .header-logo { margin-block-end: 4px; }
+    #login-app .logo { height: 36px; }
+    #login-app h1 { margin-block-end: 4px; font-size: clamp(1.65rem, 4vw, 2.12rem); }
+    #login-app .intro { margin-block-end: 10px; }
+    #login-app #loginForm { padding: 10px 14px; gap: 6px; }
+    #login-app #loginForm input { min-height: 44px; padding-block: 8px; }
+    #login-app .password-group.visible { margin-block-end: 4px; }
+    #login-app .feedback-msg:empty { display: none; }
+    #login-app .login-error:empty { margin-block-end: -6px; }
+    #login-app .actions { gap: 4px; margin-block-start: 8px; }
+    #login-app .site-footer { margin-block-start: 8px; }
+
+    #admin-login-app .admin-login-svelte,
+    #auth-form-app .auth-page { min-height: var(--internal-pane-height, 100dvh); padding-block: 12px; }
+    #admin-login-app .login-card,
+    #auth-form-app .auth-card { padding-block: 14px; }
+    #admin-login-app .login-card > img,
+    #auth-form-app .auth-mark { width: 40px; height: 40px; margin-block-end: 6px; }
+    #admin-login-app .stack-form,
+    #admin-login-app .admin-bio-panel,
+    #auth-form-app .auth-fields { gap: 8px; margin-block-start: 10px; }
+    #admin-login-app .admin-recovery-links,
+    #auth-form-app .auth-links { gap: 6px 12px; margin-block: 8px; }
+
+    #admin-app .admin-topbar,
+    #admin-turma-app .detail-header { position: static; }
+    #admin-app .admin-module { scroll-margin-top: 12px; }
+    html:has(#evaluation-app),
+    body:has(#evaluation-app) { height: auto; overflow: visible; }
+    #evaluation-app .evaluation-svelte { height: auto; }
+    #evaluation-app #evaluation-form { min-height: 0; }
+    #evaluation-app .table-wrap { max-height: none; }
+    #evaluation-app .toolbar { position: static; }
+}
+
+/* Uma dobra vertical divide a leitura em duas áreas. Use a primeira para o fluxo. */
+@media (horizontal-viewport-segments: 2) {
+    body:has(> :is(#login-app, #admin-login-app, #auth-form-app, #admin-app, #admin-turma-app, #turmas-app, #room-app, #evaluation-app, #results-app, #history-app)) {
+        --internal-pane-width: env(viewport-segment-width 0 0, 100vw);
+        --internal-pane-right: calc(100vw - env(viewport-segment-right 0 0, 100vw));
+    }
+
+    body > :is(#login-app, #admin-login-app, #auth-form-app, #admin-app, #admin-turma-app, #turmas-app, #room-app, #evaluation-app, #results-app, #history-app) {
+        box-sizing: border-box;
+        inline-size: var(--internal-pane-width);
+        min-inline-size: 0;
+        margin-inline: 0 auto;
+    }
+    body.login-body:has(> #login-app) { padding-inline: 0; }
+    #login-app .container { width: calc(100% - 24px); padding-inline: clamp(12px, 3vw, 22px); }
+    #login-app .theme-switch-floating,
+    #admin-login-app .admin-login-theme,
+    #auth-form-app .auth-theme { right: calc(var(--internal-pane-right) + 12px); }
+
+    #admin-app .admin-app { grid-template-columns: minmax(0, 1fr); padding-inline: 10px; }
+    #admin-app .admin-main { min-width: 0; }
+    #admin-app :is(.dashboard-workspace, .candidate-form, .management-grid, .person-grid),
+    #turmas-app .turmas-grid { grid-template-columns: minmax(0, 1fr); }
+    #admin-app .topbar-actions { gap: 4px; }
+    #admin-app .global-search { min-width: 0; }
+
+    #room-app .admin-header,
+    #admin-turma-app .detail-header,
+    #evaluation-app .page-header { flex-direction: column; align-items: stretch; }
+    #admin-turma-app :is(.turma-detail-shell, .turma-hero),
+    #admin-turma-app .presence-grid { grid-template-columns: minmax(0, 1fr); }
+    #admin-turma-app .hero-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #admin-turma-app .hero-metrics article { min-width: 0; padding: 10px 8px; }
+    #admin-turma-app :is(.module-search, .module-search input) { min-width: 0; }
+    #room-app .room-actions,
+    #evaluation-app .header-actions { justify-content: flex-start; flex-wrap: wrap; }
+    #room-app .room-page .accordion-content { padding-inline: 12px; }
+    #room-app .room-form .attendance-table { min-width: 264px; table-layout: fixed; }
+    #room-app .attendance-table :is(th, td) { padding: 8px 6px; overflow-wrap: anywhere; }
+    #room-app .attendance-table th { font-size: .75rem; letter-spacing: normal; text-transform: none; }
+    #room-app .attendance-table th:first-child { width: 44%; }
+    #room-app .attendance-table input { min-width: 0; width: 100%; }
+    #evaluation-app .evaluation-svelte { width: calc(100% - 24px); }
+    #evaluation-app .table-wrap { min-height: 108px; }
+    #results-app .results-actions { flex-wrap: wrap; }
+    #history-app .historico-header-top { flex-wrap: wrap; }
+}
+
+@media (vertical-viewport-segments: 2) {
+    body:has(> :is(#login-app, #admin-login-app, #auth-form-app, #admin-app, #admin-turma-app, #turmas-app, #room-app, #evaluation-app, #results-app, #history-app)) {
+        --internal-pane-height: env(viewport-segment-height 0 0, 100dvh);
+        --internal-pane-bottom: calc(100dvh - env(viewport-segment-bottom 0 0, 100dvh));
+    }
+    body.login-body:has(> #login-app) { justify-content: flex-start; padding-block-start: 4px; }
+    #login-app .container { padding-block: 8px; }
+    #login-app .intro { margin-block-end: 6px; font-size: .875rem; line-height: 1.35; }
+    #login-app .logo { height: 28px; }
+    #login-app .actions { margin-block-start: 36px; }
+    #admin-login-app .admin-login-svelte { align-items: start; padding-block: 6px; }
+    #admin-login-app .login-card { padding-block: 8px; }
+    #admin-login-app .login-card > img { width: 32px; height: 32px; }
+    #admin-login-app .admin-recovery-links { margin-block-end: 2px; }
+    #turmas-app .turmas-header { margin-block-end: 16px; }
+    #turmas-app .turma-card { padding-block: 12px; }
+    #room-app .room-page { margin-block-start: 12px; }
+    #room-app .accordion-summary { padding-block: 7px; }
+    #results-app .results-table-tools { padding-block-start: 8px; }
+    #admin-app .admin-sidebar { max-height: var(--internal-pane-height); }
+}
+
+@media (min-width: 600px) and (max-height: 500px), (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+    :is(#admin-app, #admin-turma-app, #history-app) dialog {
+        position: fixed;
+        inset: 0 var(--internal-pane-right, 0px) var(--internal-pane-bottom, 0px) 0;
+        margin: auto;
+        max-inline-size: calc(var(--internal-pane-width, 100vw) - 24px);
+        max-block-size: calc(var(--internal-pane-height, 100dvh) - 24px);
+        overflow-y: auto;
+    }
+    #admin-app .reset-code-backdrop,
+    #turmas-app .modal-backdrop,
+    body:has(> #turmas-app) > .photo-modal {
+        inset-inline-end: var(--internal-pane-right, 0px);
+        inset-block-end: var(--internal-pane-bottom, 0px);
+    }
+    #admin-app .reset-code-card,
+    #turmas-app .modal-card,
+    body:has(> #turmas-app) > .photo-modal .photo-modal-card {
+        max-block-size: calc(var(--internal-pane-height, 100dvh) - 24px);
+        overflow-y: auto;
+    }
+    #evaluation-app .rules-popover,
+    #results-app .rules-popover {
+        inset: 12px calc(var(--internal-pane-right, 0px) + 12px) auto auto;
+        max-inline-size: calc(var(--internal-pane-width, 100vw) - 24px);
+        max-block-size: calc(var(--internal-pane-height, 100dvh) - 24px);
+    }
+}

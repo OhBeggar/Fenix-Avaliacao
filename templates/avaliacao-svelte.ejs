@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <% const isOfflineShell = typeof offlineShell !== 'undefined' && offlineShell; %>
+  <title><%= isOfflineShell ? 'Ficha de avaliação | Avali' : 'Avaliação | ' + evaluatorName %></title>
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('fenix-theme');
+        if (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/avaliacao.css?v=13">
+  <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/fenix-efeitos.css?v=2">
+  <link rel="stylesheet" href="/evaluation-svelte/evaluation.css?v=audicao4">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <script>
+    // Liga os efeitos de rolagem antes da primeira pintura.
+    document.documentElement.classList.add('efeitos-ativos');
+  </script>
+  <noscript>
+    <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+  </noscript>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body>
+  <div id="evaluation-app"></div>
+  <% if (!isOfflineShell) { %>
+  <script id="evaluation-data" type="application/json"><%- safeJson({
+    offline,
+    evaluatorName,
+    turmaId,
+    csrfToken,
+    turma,
+    candidates,
+    currentScores,
+    activeEvaluatorStatus,
+    commonCriteria,
+    maleCriteria,
+    femaleCriteria
+  }) %></script>
+  <% } %>
+  <script src="/transitions.js"></script>
+  <script src="/toast.js"></script>
+  <script src="/back.js?v=2"></script>
+  <script type="module" src="/evaluation-svelte/evaluation.js?v=audicao4"></script>
+  <script src="/efeitos.js?v=1"></script>
+</body>
+</html>

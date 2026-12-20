@@ -1,0 +1,47 @@
+<% const value = (key) => typeof form[key] === 'string' ? form[key] : ''; %>
+<% const selected = [form.days || []].flat().map(String); %>
+<section class="card application" id="inscricao" aria-labelledby="registration-title">
+  <h2 id="registration-title">Faça sua inscrição</h2>
+  <p>Campos com * são obrigatórios.</p>
+  <form method="post" action="/seja-bolsista/<%= edition.id %>/inscricao" data-min-extra="<%= edition.minExtra %>">
+    <input type="hidden" name="_csrf" value="<%= token %>">
+    <ol class="registration-steps" data-registration-progress aria-label="Etapas da inscrição" hidden>
+      <li aria-current="step">Seus dados</li>
+      <li>Disponibilidade</li>
+      <li>Revisão</li>
+    </ol>
+    <fieldset data-registration-step>
+      <legend>Seus dados</legend>
+      <div class="fields">
+        <label class="wide">Nome completo *<input name="name" value="<%= value('name') %>" maxlength="120" autocomplete="name" required></label>
+        <div class="birth-date">
+          <label>Data de nascimento *<input type="date" name="birthDate" value="<%= value('birthDate') %>" autocomplete="bday" aria-describedby="birth-date-hint" required></label>
+          <small id="birth-date-hint">A idade é calculada no dia da seleção.</small>
+        </div>
+        <label>Sexo *<select name="sex" required>
+          <option value="">Selecione</option>
+          <option value="female" <%= value('sex') === 'female' ? 'selected' : '' %>>Feminino</option>
+          <option value="male" <%= value('sex') === 'male' ? 'selected' : '' %>>Masculino</option>
+          <option value="unspecified" <%= value('sex') === 'unspecified' ? 'selected' : '' %>>Prefiro não informar</option>
+        </select></label>
+        <label>Celular com DDD *<input type="tel" name="phone" value="<%= value('phone') %>" maxlength="30" autocomplete="tel" required></label>
+        <label>E-mail (opcional)<input type="email" name="email" value="<%= value('email') %>" maxlength="254" autocomplete="email"></label>
+      </div>
+    </fieldset>
+    <fieldset data-registration-step>
+      <legend>Disponibilidade na semana</legend>
+      <p>Confirme todos os dias obrigatórios<%= edition.minExtra ? ' e marque pelo menos ' + edition.minExtra + (edition.minExtra === 1 ? ' dia adicional' : ' dias adicionais') : '' %>.</p>
+      <div class="days">
+        <% edition.schedule.forEach((slot) => { %>
+          <label class="slot">
+            <input type="checkbox" name="days" value="<%= slot.day %>" <%= slot.kind === 'required' ? 'required' : 'data-extra-day' %> <%= selected.includes(String(slot.day)) ? 'checked' : '' %>>
+            <span><strong><%= days[slot.day] %><%= slot.kind === 'required' ? ' *' : '' %></strong><small><%= slot.start %> às <%= slot.end %> · <%= slot.kind === 'required' ? 'Obrigatório' : 'Adicional' %></small></span>
+          </label>
+        <% }); %>
+      </div>
+    </fieldset>
+    <p class="privacy">A Secretaria usa os dados para organizar a seleção. O e-mail serve para enviar o comprovante. A divulgação nominal exige autorização específica.</p>
+    <div id="registration-wizard-app"></div>
+    <button class="primary" type="submit" data-registration-fallback>Enviar inscrição <span aria-hidden="true">→</span></button>
+  </form>
+</section>

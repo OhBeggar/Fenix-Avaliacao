@@ -9,7 +9,7 @@
     }
 
     document.addEventListener('click', function (e) {
-        if (!e.target) return;
+        if (e.defaultPrevented || !e.target) return;
         const el = e.target.closest && e.target.closest('.nav-action.back');
         if (!el) return;
 

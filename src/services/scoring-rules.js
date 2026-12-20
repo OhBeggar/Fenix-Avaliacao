@@ -1,3 +1,5 @@
+const { minimumAttendance, roundOneDecimal } = require('../utils/attendance-math.mjs');
+
 function parsePresence(presence) {
     const normalized = String(presence || '').replace('%', '').replace(',', '.');
     const parsed = Number.parseFloat(normalized);
@@ -5,7 +7,7 @@ function parsePresence(presence) {
 }
 
 function isPresenceEligible(presenceValue) {
-    return presenceValue >= 80;
+    return presenceValue >= minimumAttendance;
 }
 
 function numericValue(value) {
@@ -15,10 +17,6 @@ function numericValue(value) {
 function average(values) {
     if (!values.length) return 0;
     return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
-
-function roundOneDecimal(value) {
-    return Math.round(value * 10) / 10;
 }
 
 /**
@@ -32,32 +30,38 @@ function roundOneDecimal(value) {
  * 
  * Nota Final = (médiaPeso1 * 0.1) + (médiaPeso2 * 0.3) + (médiaPeso3 * 0.6)
  *
- * @param {object} scoreMap - Mapa de critérios com notas numéricas (de 1 a 10)
+ * @param {object} scoreMap - Notas inteiras ou médias por critério com uma casa decimal.
  * @param {string} peso2Criterion - Critério de gênero (deslocamento_cavalheiro ou floreio_dama)
  * @param {number} [_presencePercentage] - Mantido por compatibilidade; não entra na nota.
  */
 function calculateFinalNote(scoreMap, peso2Criterion, _presencePercentage) {
-    const mediaPeso1 = average([
-        numericValue(scoreMap.presenca_auxilios),
-        numericValue(scoreMap.comprometimento_eventos),
+    const sumInTenths = (values) => values.reduce((sum, value) => sum + Math.round(numericValue(value) * 10), 0);
+    const sumPeso1 = sumInTenths([
+        scoreMap.presenca_auxilios,
+        scoreMap.comprometimento_eventos,
     ]);
 
-    const mediaPeso2 = average([
-        numericValue(scoreMap[peso2Criterion]),
-        numericValue(scoreMap.abraco_postura),
-        numericValue(scoreMap.equilibrio),
+    const sumPeso2 = sumInTenths([
+        scoreMap[peso2Criterion],
+        scoreMap.abraco_postura,
+        scoreMap.equilibrio,
     ]);
 
-    const mediaPeso3 = average([
-        numericValue(scoreMap.passos),
-        numericValue(scoreMap.ritmo),
-        numericValue(scoreMap.corpo_ritmo),
-        numericValue(scoreMap.conducao),
-        numericValue(scoreMap.musicalidade),
+    const sumPeso3 = sumInTenths([
+        scoreMap.passos,
+        scoreMap.ritmo,
+        scoreMap.corpo_ritmo,
+        scoreMap.conducao,
+        scoreMap.musicalidade,
     ]);
 
-    const finalNote = (mediaPeso1 * 0.1) + (mediaPeso2 * 0.3) + (mediaPeso3 * 0.6);
-    return roundOneDecimal(finalNote);
+    // Cada critério vale 10/2, 30/3 ou 60/5 por cento da nota.
+    const weightedTenths = sumPeso1 * 5 + sumPeso2 * 10 + sumPeso3 * 12;
+    // --- ARREDONDAMENTO DA NOTA FINAL ---
+    // Com arredondamento (padrão atual, 1 casa decimal):
+    return Math.round(weightedTenths / 100) / 10;
+    // Sem arredondamento (mais casas decimais):
+    // return weightedTenths / 1000;
 }
 
 /**

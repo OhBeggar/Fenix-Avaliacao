@@ -1,0 +1,58 @@
+@media (forced-colors: none) {
+  :where(:root) {
+    --scroll-thumb: rgb(72 57 53 / 40%);
+    --scroll-thumb-active: rgb(72 57 53 / 66%);
+  }
+
+  :where([data-theme="dark"], body.dark) {
+    --scroll-thumb: rgb(226 207 204 / 40%);
+    --scroll-thumb-active: rgb(226 207 204 / 68%);
+  }
+
+  [data-scroll-visibility="adaptive"] {
+    --scrollbar-fill: transparent;
+  }
+
+  [data-scroll-visibility="adaptive"]:is(.is-scrolling, :focus-visible, :has(:focus-visible)) {
+    --scrollbar-fill: var(--scroll-thumb-active);
+  }
+
+  @media (hover: hover) {
+    [data-scroll-visibility="adaptive"]:hover {
+      --scrollbar-fill: var(--scroll-thumb-active);
+    }
+  }
+
+  @media (any-pointer: coarse) {
+    [data-scroll-visibility="adaptive"] {
+      --scrollbar-fill: var(--scroll-thumb);
+    }
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar { width: 5px; height: 5px; }
+    *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover, *::-webkit-scrollbar-thumb:active { background: var(--scroll-thumb-active); }
+    [data-scroll-visibility="adaptive"]::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-fill);
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    :where(*) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    :where(*:focus-within) { scrollbar-color: var(--scroll-thumb-active) transparent; }
+    @media (hover: hover) {
+      :where(*:hover) { scrollbar-color: var(--scroll-thumb-active) transparent; }
+    }
+    [data-scroll-visibility="adaptive"] {
+      scrollbar-color: var(--scrollbar-fill) transparent;
+    }
+  }
+}

@@ -6,6 +6,8 @@ const {
   maleCriteria,
   femaleCriteria,
   getCriteriaFor,
+  optionalCriteria,
+  FIRST_ACCESS_CODE_MINUTES,
 } = require('../constants');
 const {
   average,
@@ -19,10 +21,13 @@ const {
 } = require('./scoring-rules');
 const crypto = require('crypto');
 const { sendResetEmail } = require('./mail-service');
+const { cleanText } = require('../utils/security');
+const { calculateAttendance } = require('../utils/attendance-math.mjs');
 
 const SCORE_PATTERN = /^\d+$/;
 const PASSWORD_ALGORITHM = 'scrypt';
 const DEFAULT_TEACHER_PASSWORD = '1532';
+const TEMPORARY_ACCESS_MS = 48 * 60 * 60 * 1000;
 
 // --- Inicialização do Banco de Dados ---
 
@@ -99,6 +104,17 @@ function initDb() {
     ON teacher_reset_tokens(evaluator_id)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_teacher_reset_tokens_active
     ON teacher_reset_tokens(evaluator_id, used_at, expires_at)`);
+
+  db.exec(`CREATE TABLE IF NOT EXISTS teacher_first_access (
+    evaluator_id INTEGER NOT NULL REFERENCES evaluators(id) ON DELETE CASCADE,
+    binding TEXT NOT NULL,
+    email TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    verified INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (evaluator_id, binding)
+  )`);
 
   db.exec(`CREATE TABLE IF NOT EXISTS admin_reset_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -224,6 +240,26 @@ function ensureEvaluatorEmailColumns(database) {
   if (!columns.includes('must_change_password')) {
     database.exec('ALTER TABLE evaluators ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0');
   }
+  if (!columns.includes('temporary_access_expires_at')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN temporary_access_expires_at INTEGER');
+  }
+  if (!columns.includes('temporary_access_used_at')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN temporary_access_used_at INTEGER');
+  }
+  if (!columns.includes('deactivated_at')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN deactivated_at TEXT');
+  }
+  // Foto de perfil do professor (JPEG já reduzido pelo navegador) e versão para cache.
+  if (!columns.includes('photo')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN photo BLOB');
+  }
+  if (!columns.includes('photo_updated_at')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN photo_updated_at TEXT');
+  }
+  // Quando o professor escolheu "Agora não" no aviso para cadastrar o e-mail.
+  if (!columns.includes('email_prompt_dismissed_at')) {
+    database.exec('ALTER TABLE evaluators ADD COLUMN email_prompt_dismissed_at TEXT');
+  }
 
   database.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_evaluators_email
     ON evaluators(email)
@@ -286,12 +322,12 @@ function normalizeTeacherEmail(email, required = false) {
   return normalized;
 }
 
-function addTeacher(nameOrData, legacyPassword) {
+function addTeacher(nameOrData, legacyPassword, temporaryAccess = null) {
   const usesObject = nameOrData && typeof nameOrData === 'object';
   const name = String(usesObject ? nameOrData.name : nameOrData || '').trim();
-  const email = normalizeTeacherEmail(usesObject ? nameOrData.email : null, usesObject);
   const rawPassword = usesObject ? nameOrData.password : legacyPassword;
-  const password = String(rawPassword || '').trim() || DEFAULT_TEACHER_PASSWORD;
+  const password = temporaryAccess?.password || String(rawPassword || '').trim() || DEFAULT_TEACHER_PASSWORD;
+  const email = normalizeTeacherEmail(usesObject ? nameOrData.email : null, usesObject && !temporaryAccess && password !== DEFAULT_TEACHER_PASSWORD);
   if (!name) throw new Error('Informe o nome do professor.');
 
   const existingName = db.prepare('SELECT id FROM evaluators WHERE lower(trim(name)) = lower(trim(?))').get(name);
@@ -300,16 +336,64 @@ function addTeacher(nameOrData, legacyPassword) {
     throw new Error('Já existe um professor com esse e-mail.');
   }
 
-  const mustChangePassword = password === DEFAULT_TEACHER_PASSWORD ? 1 : 0;
-  db.prepare(`INSERT INTO evaluators (name, email, password_hash, must_change_password)
-    VALUES (?, ?, ?, ?)`).run(name, email, hashPassword(password), mustChangePassword);
-  return true;
+  const mustChangePassword = temporaryAccess || password === DEFAULT_TEACHER_PASSWORD ? 1 : 0;
+  const result = db.prepare(`INSERT INTO evaluators (name, email, password_hash, must_change_password, temporary_access_expires_at)
+    VALUES (?, ?, ?, ?, ?)`).run(name, email, hashPassword(password), mustChangePassword, temporaryAccess?.expiresAt ?? null);
+  return temporaryAccess ? Number(result.lastInsertRowid) : true;
+}
+
+function registerTeacherWithTemporaryAccess(name, email) {
+  const access = createTemporaryTeacherPassword(name);
+  const teacherId = addTeacher({ name, email }, undefined, access);
+  return { teacherId, ...access };
+}
+
+function createTemporaryTeacherPassword(name) {
+  return {
+    name,
+    password: crypto.randomBytes(18).toString('base64url'),
+    expiresAt: Date.now() + TEMPORARY_ACCESS_MS,
+  };
+}
+
+function issueTemporaryTeacherAccess(teacherId) {
+  return runInTransaction(() => {
+    const teacher = db.prepare(`SELECT id, name, must_change_password, deactivated_at, NULLIF(trim(password_hash), '') IS NOT NULL AS has_password
+      FROM evaluators WHERE id = ?`).get(teacherId);
+    if (!teacher) throw new Error('Professor não encontrado.');
+    if (teacher.has_password && !teacher.deactivated_at && !teacher.must_change_password) {
+      throw new Error('Use a recuperação de senha para uma conta já ativada.');
+    }
+    const access = createTemporaryTeacherPassword(teacher.name);
+    db.prepare(`UPDATE evaluators
+      SET password_hash = ?, must_change_password = 1, temporary_access_expires_at = ?, temporary_access_used_at = NULL, deactivated_at = NULL
+      WHERE id = ?`).run(hashPassword(access.password), access.expiresAt, teacher.id);
+    revokeTeacherAccessArtifacts(teacher.id);
+    return access;
+  });
+}
+
+function revokeTeacherAccessArtifacts(teacherId) {
+  db.prepare('DELETE FROM webauthn_credentials WHERE evaluator_id = ?').run(teacherId);
+  db.prepare('DELETE FROM teacher_first_access WHERE evaluator_id = ?').run(teacherId);
+  db.prepare("UPDATE teacher_reset_tokens SET used_at = datetime('now') WHERE evaluator_id = ? AND used_at IS NULL").run(teacherId);
+}
+
+function deactivateTeacher(teacherId) {
+  return runInTransaction(() => {
+    const teacher = db.prepare('SELECT id FROM evaluators WHERE id = ?').get(teacherId);
+    if (!teacher) throw new Error('Professor não encontrado.');
+    db.prepare(`UPDATE evaluators
+      SET password_hash = NULL, temporary_access_expires_at = NULL, temporary_access_used_at = NULL, deactivated_at = datetime('now')
+      WHERE id = ? AND deactivated_at IS NULL`).run(teacher.id);
+    revokeTeacherAccessArtifacts(teacher.id);
+  });
 }
 
 let dummyPasswordHash = null;
 
-function verifyTeacher(name, password) {
-  const teacher = db.prepare('SELECT id, name, password_hash, must_change_password FROM evaluators WHERE name = ?').get(String(name || '').trim());
+function verifyTeacher(name, password, { consumeTemporaryAccess = false } = {}) {
+  const teacher = db.prepare('SELECT id, name, password_hash, must_change_password, temporary_access_expires_at, temporary_access_used_at FROM evaluators WHERE name = ? AND password_hash IS NOT NULL AND deactivated_at IS NULL').get(String(name || '').trim());
   if (!teacher) {
     // Gasta o mesmo tempo de uma verificação real: o tempo de resposta não revela
     // se o nome está cadastrado.
@@ -318,11 +402,29 @@ function verifyTeacher(name, password) {
     return false;
   }
   if (!verifyPassword(password, teacher.password_hash)) return false;
+  if (teacher.temporary_access_expires_at) {
+    const now = Date.now();
+    if (teacher.temporary_access_used_at || teacher.temporary_access_expires_at <= now) return false;
+    if (consumeTemporaryAccess) {
+      const claimed = db.prepare(`UPDATE evaluators SET temporary_access_used_at = ?
+        WHERE id = ? AND password_hash = ? AND deactivated_at IS NULL
+          AND temporary_access_expires_at > ? AND temporary_access_used_at IS NULL`)
+        .run(now, teacher.id, teacher.password_hash, now);
+      if (!claimed.changes) return false;
+    }
+  }
 
   let mustChangePassword = Number(teacher.must_change_password) === 1;
   if (!String(teacher.password_hash || '').startsWith(`${PASSWORD_ALGORITHM}$`)) {
     resetTeacherPassword(teacher.id, password);
     mustChangePassword = String(password || '').trim() === DEFAULT_TEACHER_PASSWORD;
+  }
+
+  // Quem entra com a senha padrão sempre precisa trocá-la, mesmo em cadastros
+  // antigos que ainda não tinham a marcação.
+  if (!mustChangePassword && String(password || '').trim() === DEFAULT_TEACHER_PASSWORD) {
+    db.prepare('UPDATE evaluators SET must_change_password = 1 WHERE id = ?').run(teacher.id);
+    mustChangePassword = true;
   }
 
   return {
@@ -333,30 +435,126 @@ function verifyTeacher(name, password) {
 }
 
 function getTeacherById(teacherId) {
-  return db.prepare(`SELECT id, name, email, must_change_password
-    FROM evaluators WHERE id = ? AND password_hash IS NOT NULL`).get(teacherId) || null;
+  return db.prepare(`SELECT id, name, email, must_change_password, photo_updated_at, temporary_access_expires_at
+    FROM evaluators WHERE id = ? AND password_hash IS NOT NULL AND deactivated_at IS NULL`).get(teacherId) || null;
 }
 
 function getTeacherByName(name) {
-  return db.prepare('SELECT id, name FROM evaluators WHERE name = ? AND password_hash IS NOT NULL').get(String(name || '').trim()) || null;
+  return db.prepare('SELECT id, name FROM evaluators WHERE name = ? AND password_hash IS NOT NULL AND deactivated_at IS NULL').get(String(name || '').trim()) || null;
 }
 
 // Impressão digital da senha atual do professor. Vai dentro do cookie de sessão:
 // ao trocar/redefinir a senha, as sessões antigas deixam de valer.
 function getTeacherAuthVersion(teacherId) {
-  const row = db.prepare('SELECT password_hash FROM evaluators WHERE id = ? AND password_hash IS NOT NULL').get(teacherId);
+  const row = db.prepare('SELECT password_hash FROM evaluators WHERE id = ? AND password_hash IS NOT NULL AND deactivated_at IS NULL').get(teacherId);
   if (!row) return null;
   return crypto.createHash('sha256').update(String(row.password_hash)).digest('hex').slice(0, 24);
 }
 
 function getTeacherList() {
-  return db.prepare('SELECT id, name, email FROM evaluators ORDER BY name').all();
+  return db.prepare(`SELECT id, name, email, photo_updated_at, must_change_password, deactivated_at,
+      NULLIF(trim(password_hash), '') IS NOT NULL AND deactivated_at IS NULL AS active,
+      temporary_access_expires_at IS NOT NULL AS has_temporary_access,
+      deactivated_at IS NULL AND coalesce(last_seen_at >= ?, 0) AS online
+    FROM evaluators ORDER BY deactivated_at IS NOT NULL, name`).all(getActiveEvaluatorCutoffIso());
+}
+
+// --- E-mail de recuperação cadastrado pelo próprio professor ---
+
+const EMAIL_PROMPT_SNOOZE_DAYS = 7;
+
+// Pergunta pelo e-mail enquanto não houver um cadastrado, mas respeita o "Agora não":
+// só volta a perguntar depois de EMAIL_PROMPT_SNOOZE_DAYS dias.
+function shouldPromptTeacherEmail(teacherId) {
+  const row = db.prepare('SELECT email, email_prompt_dismissed_at FROM evaluators WHERE id = ? AND password_hash IS NOT NULL').get(teacherId);
+  if (!row) return false;
+  if (String(row.email || '').trim()) return false;
+
+  const dismissedAt = Date.parse(row.email_prompt_dismissed_at || '');
+  if (Number.isFinite(dismissedAt)) {
+    return Date.now() - dismissedAt >= EMAIL_PROMPT_SNOOZE_DAYS * 24 * 60 * 60 * 1000;
+  }
+  return true;
+}
+
+function snoozeTeacherEmailPrompt(teacherId) {
+  db.prepare('UPDATE evaluators SET email_prompt_dismissed_at = ? WHERE id = ?')
+    .run(new Date().toISOString(), teacherId);
+}
+
+function setOwnTeacherEmail(teacherId, email) {
+  const id = Number.parseInt(teacherId, 10);
+  let normalized;
+  try {
+    normalized = normalizeTeacherEmail(email, true);
+  } catch {
+    throw new Error('Informe um e-mail válido.');
+  }
+
+  const unavailable = 'Esse e-mail não pode ser usado. Tente outro ou fale com a secretaria.';
+  if (!getTeacherById(id)) throw new Error('Professor não encontrado.');
+  if (db.prepare('SELECT id FROM evaluators WHERE lower(email) = ? AND id != ?').get(normalized, id)) {
+    throw new Error(unavailable);
+  }
+
+  try {
+    db.prepare('UPDATE evaluators SET email = ?, email_prompt_dismissed_at = NULL WHERE id = ?').run(normalized, id);
+  } catch {
+    throw new Error(unavailable);
+  }
+  return normalized;
+}
+
+// --- Foto de perfil do professor ---
+
+const MAX_TEACHER_PHOTO_BYTES = 64 * 1024;
+
+// Só aceita JPEG íntegro (marcadores de início e fim) e pequeno.
+// O navegador já reduz e recodifica a imagem antes de enviar.
+function isValidTeacherPhoto(buffer) {
+  return Buffer.isBuffer(buffer)
+    && buffer.length >= 4
+    && buffer.length <= MAX_TEACHER_PHOTO_BYTES
+    && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+    && buffer[buffer.length - 2] === 0xff && buffer[buffer.length - 1] === 0xd9;
+}
+
+function setTeacherPhoto(teacherId, buffer) {
+  const id = Number.parseInt(teacherId, 10);
+  if (!Number.isInteger(id) || id <= 0) throw new Error('Professor não encontrado.');
+  if (!isValidTeacherPhoto(buffer)) {
+    throw new Error('Imagem inválida. Use uma foto JPEG de até 64 KB.');
+  }
+
+  const updatedAt = new Date().toISOString();
+  const result = db.prepare('UPDATE evaluators SET photo = ?, photo_updated_at = ? WHERE id = ? AND password_hash IS NOT NULL')
+    .run(buffer, updatedAt, id);
+  if (!result.changes) throw new Error('Professor não encontrado.');
+  return updatedAt;
+}
+
+function clearTeacherPhoto(teacherId) {
+  const id = Number.parseInt(teacherId, 10);
+  if (!Number.isInteger(id) || id <= 0) return;
+  db.prepare('UPDATE evaluators SET photo = NULL, photo_updated_at = NULL WHERE id = ?').run(id);
+}
+
+function getTeacherPhoto(teacherId) {
+  const row = db.prepare('SELECT photo, photo_updated_at FROM evaluators WHERE id = ?').get(teacherId);
+  if (!row || !row.photo) return null;
+  return { data: Buffer.from(row.photo), updatedAt: row.photo_updated_at };
+}
+
+function getTeacherPhotoVersion(teacherId) {
+  const row = db.prepare('SELECT photo_updated_at FROM evaluators WHERE id = ? AND photo IS NOT NULL').get(teacherId);
+  return row ? row.photo_updated_at : null;
 }
 
 function resetTeacherPassword(teacherId, newPassword) {
   const hash = hashPassword(newPassword);
   const mustChangePassword = String(newPassword || '').trim() === DEFAULT_TEACHER_PASSWORD ? 1 : 0;
-  db.prepare('UPDATE evaluators SET password_hash = ?, must_change_password = ? WHERE id = ?')
+  db.prepare(`UPDATE evaluators SET password_hash = ?, must_change_password = ?, temporary_access_expires_at = NULL, temporary_access_used_at = NULL
+    WHERE id = ? AND deactivated_at IS NULL`)
     .run(hash, mustChangePassword, teacherId);
 }
 
@@ -367,17 +565,18 @@ function changeTeacherPassword(teacherId, newPassword) {
   if (!password || password.trim() === DEFAULT_TEACHER_PASSWORD) {
     throw new Error('Escolha uma senha diferente da padrão 1532.');
   }
-  if (!db.prepare('SELECT id FROM evaluators WHERE id = ?').get(id)) {
+  if (!getTeacherById(id)) {
     throw new Error('Professor não encontrado.');
   }
 
   const hash = hashPassword(password);
-  db.prepare('UPDATE evaluators SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(hash, id);
+  db.prepare(`UPDATE evaluators SET password_hash = ?, must_change_password = 0, temporary_access_expires_at = NULL, temporary_access_used_at = NULL
+    WHERE id = ? AND deactivated_at IS NULL`).run(hash, id);
 }
 
-function updateTeacherProfile(teacherId, email, password = '') {
+function updateTeacherProfile(teacherId, email, password = '', { emailRequired = true } = {}) {
   const id = Number.parseInt(teacherId, 10);
-  const normalizedEmail = normalizeTeacherEmail(email, true);
+  const normalizedEmail = normalizeTeacherEmail(email, emailRequired);
   const teacher = getTeacherById(id);
   if (!teacher) throw new Error('Professor não encontrado.');
 
@@ -487,6 +686,7 @@ async function requestTeacherResetByEmail(name, email, mailer = sendResetEmail) 
     WHERE lower(trim(name)) = lower(?)
       AND email IS NOT NULL
       AND lower(trim(email)) = ?
+      AND must_change_password = 0
       AND password_hash IS NOT NULL`).get(normalizedName, normalizedEmail);
   if (!teacher) return { ok: true, sent: false };
 
@@ -538,24 +738,120 @@ function resetPasswordWithPin(teacherName, pin, newPassword) {
   }
 
   runInTransaction(() => {
+    const account = getTeacherById(teacher.id);
+    if (!account) {
+      throw new Error('Código inválido ou expirado.');
+    }
+    if (Number(account.must_change_password) === 1) {
+      throw new Error('Entre com a senha inicial para confirmar seu e-mail e criar uma senha.');
+    }
+    const consumed = db.prepare(`UPDATE teacher_reset_tokens SET used_at = datetime('now')
+      WHERE id = ? AND used_at IS NULL`).run(row.id);
+    if (consumed.changes !== 1) throw new Error('Código inválido ou expirado.');
     resetTeacherPassword(teacher.id, newPassword);
-    db.prepare(`UPDATE teacher_reset_tokens SET used_at = datetime('now') WHERE id = ?`).run(row.id);
+  });
+}
+
+const FIRST_ACCESS_CODE_MS = FIRST_ACCESS_CODE_MINUTES * 60 * 1000;
+const FIRST_ACCESS_VERIFIED_MS = 10 * 60 * 1000;
+
+function firstAccessState(teacherId, binding) {
+  return db.prepare(`SELECT evaluator_id, binding, email, token_hash, expires_at, attempts, verified
+    FROM teacher_first_access WHERE evaluator_id = ? AND binding = ? AND expires_at > ?`)
+    .get(teacherId, binding, Date.now());
+}
+
+async function sendFirstAccessCode(teacherId, binding, submittedEmail, mailer = sendResetEmail) {
+  const teacher = getTeacherById(teacherId);
+  if (!teacher || Number(teacher.must_change_password) !== 1) return { error: 'Entre novamente para continuar.' };
+  let email;
+  try {
+    email = normalizeTeacherEmail(teacher.email || submittedEmail, true);
+  } catch (error) {
+    return { error: error.message };
+  }
+  if (db.prepare('SELECT 1 FROM evaluators WHERE lower(email) = ? AND id != ?').get(email, teacherId)) {
+    return { error: 'Esse e-mail não pode ser usado. Confira o endereço informado.' };
+  }
+
+  const pin = String(crypto.randomInt(0, 100_000)).padStart(5, '0');
+  const hash = hashResetToken(`${binding}:${pin}`, teacherId);
+  runInTransaction(() => {
+    db.prepare('DELETE FROM teacher_first_access WHERE expires_at <= ?').run(Date.now());
+    db.prepare(`INSERT INTO teacher_first_access (evaluator_id, binding, email, token_hash, expires_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(evaluator_id, binding) DO UPDATE SET email = excluded.email,
+        token_hash = excluded.token_hash, expires_at = excluded.expires_at, attempts = 0, verified = 0`)
+      .run(teacherId, binding, email, hash, Date.now() + FIRST_ACCESS_CODE_MS);
+  });
+  try {
+    const delivery = await mailer({ to: email, nome: teacher.name, codigo: pin, firstAccess: true });
+    if (delivery?.accepted?.length === 0) throw new Error('Destinatário recusado.');
+  } catch {
+    db.prepare('DELETE FROM teacher_first_access WHERE evaluator_id = ? AND binding = ? AND token_hash = ?').run(teacherId, binding, hash);
+    return { error: 'Não foi possível enviar o código agora. Tente novamente.' };
+  }
+  return {};
+}
+
+function confirmFirstAccessCode(teacherId, binding, code) {
+  return runInTransaction(() => {
+    const state = firstAccessState(teacherId, binding);
+    if (!state || state.verified || state.attempts >= MAX_RESET_ATTEMPTS) return false;
+    if (!/^\d{5}$/.test(code) || !crypto.timingSafeEqual(Buffer.from(state.token_hash), Buffer.from(hashResetToken(`${binding}:${code}`, teacherId)))) {
+      db.prepare('UPDATE teacher_first_access SET attempts = attempts + 1 WHERE evaluator_id = ? AND binding = ?').run(teacherId, binding);
+      return false;
+    }
+    db.prepare('UPDATE teacher_first_access SET verified = 1, expires_at = ? WHERE evaluator_id = ? AND binding = ?')
+      .run(Date.now() + FIRST_ACCESS_VERIFIED_MS, teacherId, binding);
+    return true;
+  });
+}
+
+function canActivateWithoutEmail(teacher) {
+  return Boolean(teacher?.temporary_access_expires_at > Date.now() && !teacher.email);
+}
+
+function completeFirstAccess(teacherId, binding, newPassword) {
+  runInTransaction(() => {
+    const teacher = getTeacherById(teacherId);
+    if (!teacher || Number(teacher.must_change_password) !== 1 ||
+        (teacher.temporary_access_expires_at && teacher.temporary_access_expires_at <= Date.now())) {
+      throw new Error('O acesso inicial expirou. Solicite uma nova credencial à Secretaria.');
+    }
+
+    if (teacher.temporary_access_expires_at) {
+      const { password_hash: hash } = db.prepare('SELECT password_hash FROM evaluators WHERE id = ?').get(teacherId);
+      if (verifyPassword(newPassword, hash)) throw new Error('Crie uma senha diferente da credencial temporária.');
+    }
+
+    if (!canActivateWithoutEmail(teacher)) {
+      const state = firstAccessState(teacherId, binding);
+      if (!state?.verified) throw new Error('Confirme seu e-mail novamente para continuar.');
+      if (teacher.email && normalizeTeacherEmail(teacher.email) !== state.email) {
+        throw new Error('O e-mail do cadastro mudou. Solicite outro código.');
+      }
+      setOwnTeacherEmail(teacherId, state.email);
+    }
+    changeTeacherPassword(teacherId, newPassword);
+    db.prepare('DELETE FROM teacher_first_access WHERE evaluator_id = ?').run(teacherId);
+    db.prepare("UPDATE teacher_reset_tokens SET used_at = datetime('now') WHERE evaluator_id = ? AND used_at IS NULL").run(teacherId);
   });
 }
 
 function deleteTeacher(teacherId) {
   const id = Number.parseInt(teacherId, 10);
   runInTransaction(() => {
-    // Desvincula turmas que tinham este professor como responsável
-    // (turmas.teacher_id tem FOREIGN KEY em evaluators)
-    db.prepare('UPDATE turmas SET teacher_id = NULL WHERE teacher_id = ?').run(id);
-    // Remove presença de sessão deste avaliador (evaluator_session_presence tem FOREIGN KEY em evaluators)
+    if (!db.prepare('SELECT 1 FROM evaluators WHERE id = ?').get(id)) throw new Error('Professor não encontrado.');
+    if (db.prepare('SELECT 1 FROM turmas WHERE teacher_id = ? LIMIT 1').get(id)) {
+      throw new Error('Transfira as turmas deste professor para outro responsável antes de excluí-lo.');
+    }
+    if (db.prepare('SELECT 1 FROM scores WHERE evaluator_id = ? LIMIT 1').get(id)) {
+      throw new Error('Este professor possui avaliações registradas. Use Desativar acesso para preservar a autoria.');
+    }
     db.prepare('DELETE FROM evaluator_session_presence WHERE evaluator_id = ?').run(id);
-    // Remove as chaves de biometria deste professor
-    db.prepare('DELETE FROM webauthn_credentials WHERE evaluator_id = ?').run(id);
-    // Remove as notas deste avaliador
-    db.prepare('DELETE FROM scores WHERE evaluator_id = ?').run(id);
-    // Remove o professor
+    revokeTeacherAccessArtifacts(id);
+    db.prepare('DELETE FROM teacher_reset_tokens WHERE evaluator_id = ?').run(id);
     db.prepare('DELETE FROM evaluators WHERE id = ?').run(id);
   });
 }
@@ -598,6 +894,32 @@ function getCandidatesByTurma(turmaId) {
 
 function assignCandidateToTurma(candidateId, turmaId) {
   db.prepare('UPDATE candidates SET turma_id = ? WHERE id = ?').run(turmaId, candidateId);
+}
+
+function replaceTurmaCandidates(turmaId, candidateIds, snapshot) {
+  return runInTransaction(() => {
+    if (!db.prepare('SELECT 1 FROM turmas WHERE id = ?').get(turmaId)) {
+      return 'A turma não está mais disponível.';
+    }
+    const students = getCandidatesByTurma('all');
+    const current = students.filter((student) => student.turma_id === turmaId);
+    const membership = current.map(({ id }) => id).sort((a, b) => a - b).join(',');
+    if (snapshot !== undefined && snapshot !== membership) {
+      return 'Os vínculos desta turma mudaram. Abra a lista novamente antes de salvar.';
+    }
+    const knownIds = new Set(students.map(({ id }) => id));
+    if (candidateIds.some((id) => !knownIds.has(id))) {
+      return 'A lista de alunos mudou. Abra a lista novamente antes de salvar.';
+    }
+    const selected = new Set(candidateIds);
+    for (const student of current) {
+      if (!selected.has(student.id)) assignCandidateToTurma(student.id, null);
+    }
+    for (const student of students) {
+      if (selected.has(student.id) && student.turma_id !== turmaId) assignCandidateToTurma(student.id, turmaId);
+    }
+    return null;
+  });
 }
 
 function getStudentsSimpleByTurma(turmaId) {
@@ -649,8 +971,8 @@ function generateSessionCode(turmaId) {
 function verifySessionCode(code, turmaId = null) {
   const today = getLocalDateString();
   const session = turmaId
-    ? db.prepare('SELECT * FROM sessions WHERE code = ? AND turma_id = ? AND status = ? AND session_date = ?').get(code, turmaId, 'active', today)
-    : db.prepare('SELECT * FROM sessions WHERE code = ? AND status = ? AND session_date = ?').get(code, 'active', today);
+    ? db.prepare('SELECT * FROM sessions WHERE code = ? AND turma_id = ? AND status = ? AND session_date = ? AND (expires_at IS NULL OR expires_at > ?)').get(code, turmaId, 'active', today, getNowIsoString())
+    : db.prepare('SELECT * FROM sessions WHERE code = ? AND status = ? AND session_date = ? AND (expires_at IS NULL OR expires_at > ?)').get(code, 'active', today, getNowIsoString());
   return session || false;
 }
 
@@ -661,9 +983,12 @@ function endCurrentSession() {
   db.prepare('UPDATE evaluators SET last_seen_at = NULL').run();
 }
 
-function endSessionByTurma(turmaId) {
-  db.prepare("UPDATE sessions SET status = 'closed', closed_at = ? WHERE turma_id = ? AND status = 'active'")
-    .run(getNowIsoString(), turmaId);
+function endSessionByTurma(turmaId, sessionId = null) {
+  const now = getNowIsoString();
+  return db.prepare(`UPDATE sessions SET status = 'closed', closed_at = ?
+    WHERE turma_id = ? AND status = 'active'
+      AND (? IS NULL OR (id = ? AND (expires_at IS NULL OR expires_at > ?)))`)
+    .run(now, turmaId, sessionId, sessionId, now).changes;
 }
 
 function getActiveSessionForTurma(turmaId) {
@@ -672,6 +997,12 @@ function getActiveSessionForTurma(turmaId) {
 }
 
 // --- Lógica de Avaliação ---
+
+function getOpenEvaluationSessionForTurma(turmaId) {
+  const session = getActiveSessionForTurma(turmaId);
+  if (session?.expires_at && Date.parse(session.expires_at) <= Date.now()) return null;
+  return session;
+}
 
 function getCandidatesForEvaluation(turmaId) {
   return getCandidatesByTurma(turmaId);
@@ -682,7 +1013,7 @@ function touchEvaluator(evaluatorId) {
 }
 
 function touchEvaluatorForSession(evaluatorId, turmaId) {
-  const session = getActiveSessionForTurma(turmaId);
+  const session = getOpenEvaluationSessionForTurma(turmaId);
   if (!session) return false;
 
   const now = getNowIsoString();
@@ -792,6 +1123,9 @@ function saveScores(evaluatorId, formBody, turmaId = null) {
   const upsert = db.prepare(
     'INSERT OR REPLACE INTO scores (evaluator_id, candidate_id, criterion, score) VALUES (?, ?, ?, ?)'
   );
+  const remove = db.prepare(
+    'DELETE FROM scores WHERE evaluator_id = ? AND candidate_id = ? AND criterion = ?'
+  );
 
   runInTransaction(() => {
     touchEvaluator(evaluatorId);
@@ -802,7 +1136,13 @@ function saveScores(evaluatorId, formBody, turmaId = null) {
         if (formBody[key] === undefined) return;
 
         const score = String(formBody[key]).trim().toUpperCase();
-        if (score === 'X' || isValidScore(score)) {
+        // Campo vazio (ou X legado) anula uma nota anterior deste avaliador.
+        if (!score || score === 'X') {
+          remove.run(evaluatorId, candidate.id, criterion);
+          return;
+        }
+
+        if (isValidScore(score)) {
           upsert.run(evaluatorId, candidate.id, criterion, score);
         }
       });
@@ -845,6 +1185,7 @@ function getEvaluatorScores(evaluatorId, turmaId = null) {
 
   const scoresMap = {};
   rows.forEach(row => {
+    if (row.score === 'X') return;
     if (!scoresMap[row.candidate_id]) {
       scoresMap[row.candidate_id] = {};
     }
@@ -866,50 +1207,63 @@ function createCandidate(payload) {
   );
 }
 
-function addCandidatesBulk({ turmaId, gender = 'female', status = 'Bolsista', names = [] }) {
-  const id = Number.parseInt(turmaId, 10);
+function previewCandidatesBulk({ turmaId, gender, status, names = [] }) {
+  const id = Number(turmaId);
+  const turma = Number.isSafeInteger(id) && id > 0
+    ? db.prepare('SELECT id, name FROM turmas WHERE id = ?').get(id)
+    : null;
+  if (!turma) throw new Error('Selecione uma turma válida.');
+
   const normalizedGender = gender === 'male' ? 'male' : 'female';
   const normalizedStatus = status === 'Auxiliar' ? 'Auxiliar' : 'Bolsista';
-  const created = [];
-  const skipped = [];
+  const list = (Array.isArray(names) ? names : String(names ?? '').split(/\r\n?|\n/))
+    .filter(name => typeof name === 'string')
+    .map(name => name.trim().replace(/\s+/g, ' '))
+    .filter(Boolean);
+  if (!list.length) throw new Error('Informe ao menos um nome.');
+  if (list.length > 500) throw new Error('Informe até 500 nomes por lote.');
 
-  if (!Number.isInteger(id) || id <= 0) throw new Error('Turma inválida.');
-  if (!db.prepare('SELECT id FROM turmas WHERE id = ?').get(id)) throw new Error('Turma não encontrada.');
+  const nameKey = name => cleanText(name)
+    .normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+  const existingNames = new Set(getCandidatesByTurma(id).map(({ name }) => nameKey(name)));
+  const seenNames = new Set();
+  const rows = list.map(raw => {
+    const prefix = raw.match(/^([mf]) (.+)$/i);
+    const name = cleanText(prefix ? prefix[2] : raw, 120);
+    const candidateGender = prefix ? (prefix[1].toLowerCase() === 'm' ? 'male' : 'female') : normalizedGender;
+    const key = nameKey(name);
+    let reason = null;
+    if (!name) reason = 'Nome inválido';
+    else if (existingNames.has(key)) reason = 'Possível duplicidade na turma';
+    else if (seenNames.has(key)) reason = 'Nome repetido na lista';
+    seenNames.add(key);
+    return { name, gender: candidateGender, reason };
+  });
+  const preview = { turmaId: id, turmaName: turma.name, status: normalizedStatus, rows };
+  return { ...preview, revision: crypto.createHash('sha256').update(JSON.stringify(preview)).digest('hex') };
+}
 
-  const insert = db.prepare(`
-    INSERT INTO candidates (name, gender, presence, status, turma_id)
-    VALUES (?, ?, '0%', ?, ?)
-  `);
-  const exists = db.prepare(`
-    SELECT id FROM candidates
-    WHERE turma_id = ? AND lower(trim(name)) = lower(trim(?))
-  `);
+function addCandidatesBulk({ revision, ...inputs }) {
+  return runInTransaction(() => {
+    const preview = previewCandidatesBulk(inputs);
+    if (revision !== undefined && revision !== preview.revision) return { preview };
 
-  runInTransaction(() => {
-    for (const rawValue of names) {
-      const raw = String(rawValue || '').trim();
-      if (!raw) continue;
-
-      let name = raw;
-      let candidateGender = normalizedGender;
-      const prefix = raw.match(/^([MmFf])\s+(.+)$/);
-      if (prefix) {
-        candidateGender = prefix[1].toLowerCase() === 'm' ? 'male' : 'female';
-        name = prefix[2].trim();
-      }
-      if (!name) continue;
-
-      if (exists.get(id, name)) {
-        skipped.push({ name, reason: 'já existe nesta turma' });
+    const insert = db.prepare(`
+      INSERT INTO candidates (name, gender, presence, status, turma_id)
+      VALUES (?, ?, '0%', ?, ?)
+    `);
+    const skipped = [];
+    let created = 0;
+    for (const { name, gender, reason } of preview.rows) {
+      if (reason) {
+        skipped.push({ name, reason });
         continue;
       }
-
-      insert.run(name, candidateGender, normalizedStatus, id);
-      created.push(name);
+      insert.run(name, gender, preview.status, preview.turmaId);
+      created++;
     }
+    return { created, skipped };
   });
-
-  return { created: created.length, skipped };
 }
 
 function updateCandidate(payload) {
@@ -935,12 +1289,15 @@ function updateCandidateStatus(candidateId, status) {
   );
 }
 
-function deleteCandidate(candidateId) {
+function deleteCandidate(candidateId, { onlyUnassigned = false } = {}) {
   const id = Number.parseInt(candidateId, 10);
-  const candidate = db.prepare('SELECT id, name FROM candidates WHERE id = ?').get(id);
-  if (!candidate) throw new Error('Aluno não encontrado.');
-
-  runInTransaction(() => {
+  return runInTransaction(() => {
+    const candidate = db.prepare(`SELECT c.name, t.id AS turmaId FROM candidates c
+      LEFT JOIN turmas t ON t.id = c.turma_id WHERE c.id = ?`).get(id);
+    if (!candidate) throw new Error('Aluno não encontrado. Atualize a lista.');
+    if (onlyUnassigned && candidate.turmaId != null) {
+      throw new Error('Este aluno já está vinculado a uma turma. Atualize a lista.');
+    }
     // Remove notas fixas do candidato (candidate_fixed_scores tem FOREIGN KEY em candidate_id)
     db.prepare('DELETE FROM candidate_fixed_scores WHERE candidate_id = ?').run(id);
     // Remove as notas do candidato
@@ -948,9 +1305,8 @@ function deleteCandidate(candidateId) {
     db.prepare('UPDATE evaluation_snapshots SET candidate_id = NULL WHERE candidate_id = ?').run(id);
     // Remove o candidato
     db.prepare('DELETE FROM candidates WHERE id = ?').run(id);
+    return { deleted: true, name: candidate.name };
   });
-
-  return { deleted: true, name: candidate.name };
 }
 
 function removeCandidateFromTurma(candidateId, turmaId) {
@@ -1046,17 +1402,7 @@ function calculateCandidatePresence(candidate, totalAulas = 0) {
     };
   }
 
-  const present = Math.min(Number(candidate.aulas_presentes) || 0, total);
-  const absent = total - present;
-  const percentage = roundOneDecimal((present / total) * 100);
-  return {
-    percentage,
-    label: `${percentage}%`,
-    present,
-    absent,
-    total,
-    source: 'attendance',
-  };
+  return calculateAttendance(Number(candidate.aulas_presentes) || 0, total);
 }
 
 // --- Relatórios e Resultados ---
@@ -1064,9 +1410,10 @@ function calculateCandidatePresence(candidate, totalAulas = 0) {
 /**
  * Gera o relatório de resultados consolidado
  * @param {number|null} turmaId - ID da turma para filtrar (null = todos)
+ * @param {object} options - Inclui as notas originais para a planilha recalculável.
  * @returns {object} { results, numEvaluators, activeEvaluators }
  */
-function getResultsReport(turmaId = null) {
+function getResultsReport(turmaId = null, { includeExportScores = false } = {}) {
   const turma = getReportTurma(turmaId);
   const activeEvaluators = getActiveEvaluators(turmaId);
   const evaluatorIds = activeEvaluators.map(e => e.id);
@@ -1086,12 +1433,13 @@ function getResultsReport(turmaId = null) {
     ? getCandidatesByTurma(turmaId) 
     : getCandidatesByTurma('all');
 
-  const results = candidates.map(candidate => calculateCandidateResult(candidate, activeEvaluators));
+  const results = candidates.map(candidate => calculateCandidateResult(candidate, activeEvaluators, includeExportScores));
 
   return {
     results,
     numEvaluators,
     activeEvaluators: activeEvaluators.map(e => e.name),
+    ...(includeExportScores ? { exportEvaluators: activeEvaluators.map(({ id, name }) => ({ id, name })) } : {}),
     turma,
   };
 }
@@ -1133,16 +1481,24 @@ function promoteApprovedCandidates(results, idByName) {
 /**
  * Calcula o resultado individual de um candidato
  */
-function calculateCandidateResult(candidate, activeEvaluators) {
+function calculateCandidateResult(candidate, activeEvaluators, includeExportScores) {
   const evaluatorIds = activeEvaluators.map(e => e.id);
   const numEvaluators = evaluatorIds.length;
   const turma = candidate.turma_id ? getTurmaById(candidate.turma_id) : null;
   const presenceSummary = calculateCandidatePresence(candidate, turma ? turma.total_aulas : 0);
   const presenceValue = presenceSummary.percentage;
+  const evaluatorCriteria = getCriteriaFor(candidate.gender);
 
   // Reprovação automática por presença
   if (!isPresenceEligible(presenceValue)) {
-    return buildReprovedResult({ ...candidate, presence: presenceSummary.label }, numEvaluators, 'Presença insuficiente', presenceSummary);
+    const result = buildReprovedResult({ ...candidate, presence: presenceSummary.label }, numEvaluators, 'Presença insuficiente', presenceSummary);
+    if (includeExportScores) {
+      result.individual_evaluations = Object.fromEntries(activeEvaluators.map(({ id, name }) => [
+        id,
+        { name, enteredScores: scoresForCriteria(getScoresForEvaluatorCandidate(id, candidate.id), evaluatorCriteria) },
+      ]));
+    }
+    return result;
   }
 
   // Calcula médias globais
@@ -1150,31 +1506,36 @@ function calculateCandidateResult(candidate, activeEvaluators) {
   
   // Critérios específicos por gênero
   const peso2Criterion = candidate.gender === 'male' ? maleCriteria : femaleCriteria;
-  const evaluatorCriteria = getCriteriaFor(getCandidateGender(candidate.id));
   
   // Nota final global
   const finalNote = calculateFinalNote(averages, peso2Criterion, presenceValue);
   
   // Aprovações individuais e avaliações individuais
   let approvedCount = 0;
+  let pendingCount = 0;
+  let receivedSheets = 0;
   const individual_evaluations = {};
 
   for (const evaluator of activeEvaluators) {
     const indResult = getIndividualEvaluatorResult(evaluator.id, candidate.id, evaluatorCriteria, peso2Criterion, averages, presenceValue);
+    if (Object.keys(indResult.enteredScores).length > 0) receivedSheets++;
     
     individual_evaluations[evaluator.id] = {
       name: evaluator.name,
       finalNote: indResult.finalNote,
       isApproved: indResult.isApproved,
-      scores: indResult.scores
+      scores: indResult.scores,
+      ...(includeExportScores ? { enteredScores: indResult.enteredScores } : {}),
     };
 
-    if (indResult.isApproved) {
+    if (indResult.isApproved === null) {
+      pendingCount++;
+    } else if (indResult.isApproved) {
       approvedCount++;
     }
   }
 
-  const reprovedCount = numEvaluators - approvedCount;
+  const reprovedCount = numEvaluators - approvedCount - pendingCount;
   
   // Status final
   const status = determineResultStatus(finalNote, approvedCount, numEvaluators);
@@ -1188,11 +1549,17 @@ function calculateCandidateResult(candidate, activeEvaluators) {
     final_note: finalNote,
     approved: approvedCount,
     reproved: reprovedCount,
+    pending: pendingCount,
+    received_sheets: receivedSheets,
     status,
     current_rank: candidate.status,
     final_status: status === 'Aprovado' ? getNextStatus(candidate.status) : candidate.status,
     individual_evaluations,
   };
+}
+
+function scoresForCriteria(scores, criteria) {
+  return Object.fromEntries(Object.entries(scores).filter(([criterion]) => criteria.includes(criterion)));
 }
 
 /**
@@ -1204,9 +1571,11 @@ function calculateAverages(candidateId, evaluatorIds) {
 
   criteria.forEach(criterion => {
     const scores = getScoresForCriterion(candidateId, criterion, evaluatorIds);
-    averages[criterion] = scores.length > 0 
-      ? roundOneDecimal(average(scores)) 
-      : '-';
+    const criterionAverage = average(scores);
+    // Com arredondamento (padrão atual, 1 casa decimal):
+    averages[criterion] = scores.length > 0 ? roundOneDecimal(criterionAverage) : '-';
+    // Sem arredondamento (mantém mais casas):
+    // averages[criterion] = scores.length > 0 ? criterionAverage : '-';
   });
 
   return averages;
@@ -1216,31 +1585,22 @@ function calculateAverages(candidateId, evaluatorIds) {
  * Calcula a aprovação e as notas de um avaliador individualmente
  */
 function getIndividualEvaluatorResult(evaluatorId, candidateId, criteria, peso2Criterion, averages, presencePercentage) {
-  const scores = getScoresForEvaluatorCandidate(evaluatorId, candidateId);
-  
-  // Completa a nota final do professor com as médias globais para TODOS os critérios que ele não preencheu
-  // Isso garante que se o professor marcou 'X' (ou deixou em branco), o aluno não receba 0 naquele quesito 
-  // para o cálculo da aprovação individual.
-  const fullScoresForFinalNote = { ...scores };
-  
-  for (const criterion of criteria) {
-    if (!Object.prototype.hasOwnProperty.call(fullScoresForFinalNote, criterion)) {
-       fullScoresForFinalNote[criterion] = averages[criterion] !== '-' ? Number(averages[criterion]) : 0;
-    }
+  const enteredScores = scoresForCriteria(getScoresForEvaluatorCandidate(evaluatorId, candidateId), criteria);
+  const hasTechnicalScore = Object.keys(enteredScores).some(criterion => !optionalCriteria.includes(criterion));
+  if (!hasTechnicalScore) {
+    return { isApproved: null, finalNote: null, scores: enteredScores, enteredScores };
   }
 
-  const finalNote = calculateFinalNote(fullScoresForFinalNote, peso2Criterion, presencePercentage || 0);
-  
-  // Formata as notas para não ter casas decimais excessivas igual no painel
-  const formattedScores = {};
-  for (const [k, v] of Object.entries(fullScoresForFinalNote)) {
-    formattedScores[k] = roundOneDecimal(v);
+  const scores = { ...enteredScores };
+  for (const criterion of optionalCriteria) {
+    scores[criterion] ??= numericValue(averages[criterion]);
   }
-
+  const finalNote = calculateFinalNote(scores, peso2Criterion, presencePercentage);
   return {
     isApproved: finalNote >= 7,
-    finalNote: finalNote,
-    scores: formattedScores
+    finalNote,
+    scores,
+    enteredScores,
   };
 }
 
@@ -1256,6 +1616,7 @@ function buildReprovedResult(candidate, numEvaluators, reason = 'Reprovado', pre
     final_note: 0,
     approved: 0,
     reproved: numEvaluators,
+    pending: 0,
     status: reason,
     current_rank: candidate.status,
     final_status: candidate.status,
@@ -1271,7 +1632,7 @@ function closeEvaluationEvent(turmaId, closedBy = 'admin') {
     throw new Error('Não existe sessão ativa hoje para esta turma.');
   }
 
-  const report = getResultsReport(turmaId);
+  const report = getResultsReport(turmaId, { includeExportScores: true });
   if (report.numEvaluators === 0) {
     throw new Error('Não há avaliadores online para fechar esta avaliação.');
   }
@@ -1444,6 +1805,30 @@ function getActiveSessionCodeForTurma(turmaId) {
     ORDER BY s.id DESC LIMIT 1`).get(turmaId, now);
 }
 
+function getSemesterPreflight() {
+  return getActiveSessions().map((session) => {
+    const turmaId = session.turma_id;
+    const currentSession = getActiveSessionForTurma(turmaId);
+    const canReviewResults = currentSession?.id === session.id;
+    const report = canReviewResults ? getResultsReport(turmaId) : null;
+    const eligible = report?.numEvaluators > 0;
+    const scoredResults = eligible ? report.results.filter(result => result.status !== 'Presença insuficiente') : [];
+    const pending = eligible ? scoredResults.reduce((sum, result) => sum + result.pending, 0) : null;
+
+    return {
+      sessionId: session.id,
+      turmaId,
+      turmaName: session.turma_name,
+      presenceRecords: getCandidatesByTurma(turmaId).length,
+      evaluators: report?.numEvaluators ?? 0,
+      results: eligible ? report.results.length : null,
+      completed: eligible ? scoredResults.length * report.numEvaluators - pending : null,
+      pending,
+      blockedReason: !canReviewResults ? 'Sessão fora da data de fechamento.' : !eligible ? 'Sem avaliadores online.' : null,
+    };
+  });
+}
+
 function safeJsonParse(value, fallback) {
   try {
     return JSON.parse(value);
@@ -1509,12 +1894,24 @@ function selectScoresForActiveEvaluators(baseSql, params, activeEvaluatorIds) {
 
 module.exports = {
   // Autenticação
+  DEFAULT_TEACHER_PASSWORD,
   addTeacher,
+  registerTeacherWithTemporaryAccess,
+  issueTemporaryTeacherAccess,
+  deactivateTeacher,
+  canActivateWithoutEmail,
   verifyTeacher,
   getTeacherById,
   getTeacherByName,
   getTeacherList,
   getTeacherAuthVersion,
+  setTeacherPhoto,
+  clearTeacherPhoto,
+  getTeacherPhoto,
+  getTeacherPhotoVersion,
+  shouldPromptTeacherEmail,
+  snoozeTeacherEmailPrompt,
+  setOwnTeacherEmail,
   resetTeacherPassword,
   changeTeacherPassword,
   updateTeacherProfile,
@@ -1523,6 +1920,10 @@ module.exports = {
   generateResetPin,
   requestTeacherResetByEmail,
   resetPasswordWithPin,
+  firstAccessState,
+  sendFirstAccessCode,
+  confirmFirstAccessCode,
+  completeFirstAccess,
   deleteTeacher,
   
   // Turmas
@@ -1533,6 +1934,7 @@ module.exports = {
   updateTurmaRitmos,
   getCandidatesByTurma,
   assignCandidateToTurma,
+  replaceTurmaCandidates,
   getStudentsSimpleByTurma,
   deleteTurma,
   
@@ -1542,6 +1944,7 @@ module.exports = {
   endCurrentSession,
   endSessionByTurma,
   getActiveSessionForTurma,
+  getOpenEvaluationSessionForTurma,
   
   // Presença
   setAttendanceForTurma,
@@ -1563,11 +1966,13 @@ module.exports = {
   getEvaluationHistoryReport,
   deleteEvaluationHistoryEvent,
   getActiveSessions,
+  getSemesterPreflight,
   getActiveSessionCodeForTurma,
 
   // Admin
   createCandidate,
   addCandidatesBulk,
+  previewCandidatesBulk,
   updateCandidate,
   updateCandidateStatus,
   deleteCandidate,

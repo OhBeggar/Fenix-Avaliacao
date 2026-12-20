@@ -1,0 +1,293 @@
+.faculty-manager {
+  display: grid;
+  gap: 22px;
+  container: faculty / inline-size;
+}
+
+.faculty-heading,
+.faculty-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.faculty-heading h2,
+.faculty-list-heading h3,
+.faculty-detail h2,
+.faculty-detail h3 {
+  margin: 0;
+}
+
+.faculty-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+#admin-app .faculty-metrics .faculty-metric {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 80px;
+  padding: 12px;
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--control-card) 92%, var(--control-accent));
+  box-shadow: none;
+  white-space: normal;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  transform: none;
+}
+#admin-app .faculty-metrics .faculty-metric:is(:focus-visible, :hover):not(:disabled),
+#admin-app .faculty-metrics .faculty-metric[aria-pressed="true"] {
+  border-color: var(--control-accent);
+  background: var(--control-active);
+}
+#admin-app .faculty-metrics .faculty-metric:disabled { cursor: default; }
+.faculty-metric span { color: var(--muted); font: 550 .82rem/1.35 var(--font-ui); }
+.faculty-metric span .ui-icon { color: var(--control-accent); margin-inline-end: 3px; }
+.faculty-metric strong { color: var(--ink); font-size: 1.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.faculty-filters,
+.faculty-extra-filters {
+  display: grid;
+  gap: 10px;
+  align-items: end;
+}
+.faculty-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.faculty-extra-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#admin-app .faculty-filter-toggle { display: none; }
+.faculty-clear { margin-inline-start: auto; }
+.faculty-directory-message { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--control-accent); }
+.faculty-directory-message p { margin: 0; }
+.faculty-entry-status { display: grid; justify-items: start; gap: 3px; }
+
+.faculty-manager .faculty-filters label,
+.faculty-detail .faculty-form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--ink);
+  font: 650 .83rem/1.4 var(--font-ui);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.faculty-manager .faculty-filters :is(input, select),
+.faculty-detail .faculty-form :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 10px;
+  color: var(--ink);
+  font: 500 .91rem/1.4 var(--font-ui);
+  background: var(--control-card);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+}
+
+.faculty-list-heading { margin-block-end: -12px; }
+.faculty-list-heading small { margin-inline-start: 7px; color: var(--muted); font: 500 .84rem var(--font-ui); }
+
+.faculty-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+}
+
+#admin-app .faculty-segment button {
+  min-height: 42px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--muted);
+  background: transparent;
+  font: 650 .84rem/1.2 var(--font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#admin-app .faculty-segment button[aria-pressed="true"] { background: var(--control-active); color: var(--control-accent); }
+
+.faculty-directory {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+.faculty-directory li { min-width: 0; }
+.faculty-directory:not(.is-cards) > li + li { border-top: 1px solid var(--control-border); }
+
+#admin-app .faculty-directory .faculty-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  transform: none;
+}
+
+#admin-app .faculty-directory .faculty-entry:is(:hover, :focus-visible) { background: var(--control-active); transform: none; }
+.faculty-entry .avatar-chip { width: 40px; height: 40px; border-radius: 50%; background: var(--control-active); color: var(--control-accent); }
+.faculty-entry-text { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.faculty-entry-text strong { font-size: .94rem; }
+.faculty-entry-text small { color: var(--muted); font-weight: 500; }
+.faculty-entry-arrow { color: var(--muted); font-size: 1.25rem; }
+
+.faculty-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+.faculty-status::before { content: ''; width: 7px; height: 7px; flex: none; border: 1px solid currentColor; border-radius: 50%; }
+.faculty-status.is-active { color: var(--success); }
+.faculty-status.is-pending { color: var(--control-accent); }
+.faculty-status.is-active::before { background: currentColor; }
+
+.faculty-directory.is-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; border: 0; }
+.faculty-directory.is-cards > li { border: 1px solid var(--control-border); border-radius: 10px; }
+#admin-app .faculty-directory.is-cards .faculty-entry { min-height: 135px; height: 100%; grid-template-columns: minmax(0, 1fr) auto; }
+.faculty-directory.is-cards :is(.avatar-chip, .faculty-entry-text) { grid-column: 1 / -1; }
+
+#admin-app .faculty-detail {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(530px, 100vw);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0 22px max(22px, env(safe-area-inset-bottom));
+  background: var(--control-card);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: 14px 0 0 14px;
+  box-shadow: -18px 0 54px #0003;
+  transition: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#admin-app .faculty-detail::backdrop { background: #130a0d66; backdrop-filter: none; }
+.faculty-detail > header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 0 12px;
+  margin-block-end: 14px;
+  background: var(--control-card);
+  border-bottom: 1px solid var(--control-border);
+}
+
+#admin-app .faculty-detail .faculty-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  background: #bd244e;
+  color: white;
+  border: 1px solid #e07490;
+}
+#admin-app .faculty-detail .faculty-close:hover { background: #a11940; }
+#admin-app .faculty-detail .faculty-close:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.faculty-detail h2 { overflow-wrap: anywhere; font-size: clamp(1.45rem, 3vw, 1.9rem); }
+.faculty-detail p { margin: 0; }
+.faculty-detail .faculty-sections { margin-block-end: 18px; }
+.faculty-form, .faculty-form fieldset, .faculty-security, .faculty-profile { display: grid; gap: 12px; }
+.faculty-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.faculty-form :is(button, .ghost-link), .faculty-security button { justify-self: start; }
+.faculty-form .field-hint { color: var(--muted); }
+.faculty-detail :is(button, summary, .ghost-link) { min-height: 44px; }
+.faculty-detail .faculty-form .faculty-consent { display: flex; align-items: center; gap: 8px; }
+.faculty-form .faculty-consent input { flex: none; width: 18px; height: 18px; }
+.faculty-detail .faculty-form textarea { resize: vertical; }
+.faculty-security .faculty-form, .faculty-access, .faculty-preview {
+  padding: 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+.faculty-detail :is(.faculty-feedback, .faculty-error, .faculty-access) { margin-block-end: 14px; }
+.faculty-feedback { color: var(--success); }
+.faculty-error { color: var(--control-accent); font-weight: 700; }
+.faculty-access { display: grid; gap: 8px; }
+.faculty-access code { font-size: 1.15rem; overflow-wrap: anywhere; user-select: all; }
+.faculty-preview summary { align-content: center; cursor: pointer; }
+.faculty-preview article { display: grid; gap: 7px; margin-block-start: 8px; overflow-wrap: anywhere; }
+.faculty-preview p { white-space: pre-line; }
+.faculty-preview h4 { margin: 7px 0 0; }
+.faculty-preview img { width: min(100%, 230px); max-height: 260px; object-fit: contain; object-position: left; }
+.faculty-publication { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@container faculty (max-width: 650px) {
+  .faculty-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faculty-filters { grid-template-columns: minmax(0, 1fr) auto; }
+  #admin-app .faculty-filter-toggle { display: block; min-height: 44px; }
+  .faculty-extra-filters { display: none; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+  .faculty-filters.are-expanded .faculty-extra-filters { display: grid; }
+  #admin-app .faculty-directory .faculty-entry { grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 8px; }
+  .faculty-entry > .avatar-chip { grid-row: 1 / span 2; }
+  .faculty-entry > .faculty-entry-status { grid-column: 2; }
+  .faculty-entry > .faculty-entry-arrow { grid-column: 3; grid-row: 1 / span 2; }
+  #admin-app .faculty-directory.is-cards .faculty-entry { grid-template-columns: minmax(0, 1fr) auto; }
+  .faculty-directory.is-cards .faculty-entry > .avatar-chip { grid-row: auto; }
+  .faculty-directory.is-cards .faculty-entry > .faculty-entry-status { grid-column: 1; }
+  .faculty-directory.is-cards .faculty-entry > .faculty-entry-arrow { grid-column: 2; grid-row: 3; }
+}
+
+@media (max-width: 560px) {
+  #admin-app .faculty-detail { width: 100vw; border-radius: 0; padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  #admin-app .admin-control.is-dual-pane .faculty-detail {
+    inset: 0 var(--control-right-end) 0 var(--control-right-inset);
+    width: var(--control-right);
+    max-inline-size: var(--control-right);
+    max-block-size: 100dvh;
+    border-radius: 0;
+  }
+  #admin-app .admin-control.is-dual-pane:has(.faculty-detail[open]) .admin-sidebar { display: none; }
+  #admin-app .admin-control.is-dual-pane:has(.faculty-detail[open]) .admin-main { grid-column: 1; }
+  #admin-app .admin-control.is-dual-pane .faculty-detail::backdrop { background: #130a0d26; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #admin-app :is(.faculty-manager, .faculty-detail) button { transition: none; }
+}

@@ -1,0 +1,48 @@
+<section class="card official-result" id="resultado" aria-labelledby="result-title" data-selection-state="<%= stage %>">
+  <header class="official-heading">
+    <p class="official-eyebrow">Resultado oficial</p>
+    <% if (edition.results.total) { %>
+      <h1 id="result-title">Parabéns aos novos <em>bolsistas.</em></h1>
+      <p class="official-edition"><%= edition.title %></p>
+      <p><%= edition.publication?.message || 'Sejam bem-vindos ao Centro de Danças Fênix.' %></p>
+      <p class="approved-total"><strong><%= edition.results.total %></strong> <%= edition.results.total === 1 ? 'novo bolsista' : 'novos bolsistas' %></p>
+      <p class="approved-disclosure"><%= edition.results.names.length %> <%= edition.results.names.length === 1 ? 'nome disponível para consulta pública' : 'nomes disponíveis para consulta pública' %>.</p>
+    <% } else { %>
+      <h1 id="result-title">Resultado da seleção</h1>
+      <p class="official-edition"><%= edition.title %></p>
+      <p>Esta edição foi encerrada sem inscrições selecionadas.</p>
+    <% } %>
+  </header>
+  <% if (edition.results.names.length) { %>
+    <div class="approved-list-heading"><h2 id="authorized-heading">Lista dos aprovados</h2><span>Ordem alfabética</span></div>
+    <div id="public-name-search"></div>
+    <ul class="approved-names" role="list" aria-labelledby="authorized-heading">
+      <% for (const name of edition.results.names) { %><li><%= name %></li><% } %>
+    </ul>
+    <% if (edition.results.names.length < edition.results.total) { %>
+      <a class="private-result-link" href="#consulta-privada">Não encontrou seu nome? Consulte com o comprovante.</a>
+    <% } %>
+  <% } else if (edition.results.total) { %>
+    <h2 id="authorized-heading">Lista dos aprovados</h2>
+    <p class="no-public-names">Use a consulta privada para verificar sua seleção.</p>
+  <% } %>
+  <% if (edition.publication?.guidance) { %>
+    <div class="official-guidance"><h3>Início das atividades</h3><p><%= edition.publication.guidance %></p></div>
+  <% } %>
+  <div class="official-actions">
+    <div id="public-result-share" data-path="/seja-bolsista?edicao=<%= edition.id %>#resultado"></div>
+  </div>
+  <% if (edition.results.total) { %>
+    <div class="private-lookup" id="consulta-privada">
+      <h3>Consulta privada</h3>
+      <p>Use a chave privada do comprovante. Se seu comprovante não tem uma chave, <a href="<%= whatsappUrl %>">fale com a Secretaria</a>.</p>
+      <form method="post" action="/seja-bolsista/<%= edition.id %>/resultado#consulta-privada" class="result-lookup">
+        <input type="hidden" name="_csrf" value="<%= token %>">
+        <label for="lookup-key">Chave privada do comprovante</label>
+        <input id="lookup-key" name="key" type="password" maxlength="34" autocomplete="off" required>
+        <button class="primary" type="submit">Consultar meu resultado</button>
+      </form>
+      <% if (resultFeedback) { %><p class="lookup-feedback" role="status"><%= resultFeedback %></p><% } %>
+    </div>
+  <% } %>
+</section>

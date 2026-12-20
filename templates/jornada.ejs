@@ -1,0 +1,163 @@
+<%
+const systemOrigin = typeof appOrigin === 'undefined' ? '' : appOrigin;
+const pageTitle = 'Audição interna | Centro de Danças Fênix';
+const description = 'Conheça a audição interna da Fênix para bolsistas, auxiliares, assistentes e monitores. Veja como a nota é calculada e quais são os critérios de aprovação.';
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= pageTitle %></title>
+  <%- include("partials/public-seo", { title: pageTitle, description: description, seo: publicSeo('/audicao/', { image: '/assets/mostra4/JFM_0864.jpg', imageAlt: 'Três casais dançam bolero no palco da IV Mostra de Danças da Fênix.' }) }) %>
+  <meta name="theme-color" content="#161112">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=11">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/jornada.css?v=28">
+  <link rel="stylesheet" href="/jornada-seasonal.css?v=3">
+  <link rel="stylesheet" href="/seasonal-dance-effects.css?v=2">
+  <link rel="stylesheet" href="/ritmos-faixa.css?v=4">
+  <script src="/theme.js?v=4"></script>
+  <script src="/jornada.js?v=9" defer></script>
+  <script src="/seasonal-dance-effects.js?v=2" defer></script>
+  <script type="module" src="/jornada-seasonal.js?v=2"></script>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body id="topo" class="journey">
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <header class="journey-header">
+    <div class="journey-header-inner">
+      <a class="journey-brand" href="/" aria-label="Centro de Danças Fênix, início">
+        <img src="/assets/marca/fenix-app.png?v=2" width="42" height="42" alt="">
+        <span><strong>Fênix</strong><small>Centro de Danças</small></span>
+      </a>
+      <nav class="journey-site-nav" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <a href="<%= systemOrigin %>/avaliacao">Área do professor</a>
+        <a href="<%= systemOrigin %>/admin/login">Secretaria</a>
+      </nav>
+      <%- include('partials/theme-switch', { extraClass: 'journey-theme' }) %>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <div class="journey-intro">
+      <section class="journey-hero hero-seasonal" aria-labelledby="journey-title">
+        <div class="journey-season-effects" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="journey-hero-copy">
+          <span class="journey-hero-label">Audição interna</span>
+          <span class="journey-season-note" data-season-note hidden></span>
+          <h1 id="journey-title">Sistema para avaliar, acompanhar e <em>promover talentos.</em></h1>
+          <p>Sistema interno para gerenciar o processo de audição e avaliação de bolsistas.</p>
+          <a class="button button-primary journey-cta" href="#como-funciona">
+            Entender a audição
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
+          </a>
+        </div>
+        <figure class="journey-hero-photo">
+          <picture class="journey-photo-light">
+            <source type="image/webp" srcset="/assets/mostra4/jfm-0864.webp">
+            <img src="/assets/mostra4/JFM_0864.jpg" width="4000" height="2670" fetchpriority="high" alt="Três casais dançam bolero no palco da IV Mostra de Danças da Fênix.">
+          </picture>
+          <img class="journey-photo-dark" src="/assets/mostra4/jfm-8068.webp" width="1800" height="1200" loading="lazy" alt="Três dançarinas apresentam Zouk Lady Style no palco da IV Mostra de Danças da Fênix.">
+        </figure>
+      </section>
+
+      <%- include('partials/rhythm-ribbon', { ritmos }) %>
+    </div>
+
+    <nav class="journey-section-nav" aria-label="Nesta página">
+      <div>
+        <a href="#como-funciona">Processo</a>
+        <a href="#criterios">Critérios</a>
+        <a href="#avaliacao-interna">Aprovação</a>
+      </div>
+    </nav>
+
+    <div class="journey-guide">
+      <section class="journey-section journey-process" id="como-funciona" aria-labelledby="como-funciona-title" tabindex="-1">
+        <span class="journey-alias" id="primeiros-passos" aria-hidden="true"></span>
+        <div>
+          <h2 id="como-funciona-title">Como funciona</h2>
+          <p>A audição interna avalia bolsistas, auxiliares, assistentes e monitores. A aprovação permite avançar para a próxima função.</p>
+        </div>
+        <ol class="journey-process-steps">
+          <li><strong>Preparação</strong> O tempo de preparação e a troca de ritmos acompanham o desenvolvimento da turma.</li>
+          <li><strong>Chamada</strong> Os participantes são chamados em ordem alfabética e as duplas são sorteadas.</li>
+          <li><strong>Apresentação</strong> Cada participante demonstra os ritmos trabalhados. A banca pode pedir movimentos específicos ou repetições.</li>
+        </ol>
+      </section>
+
+      <section class="journey-section" id="criterios" aria-labelledby="criterios-title" tabindex="-1">
+        <span class="journey-alias" id="pratica-e-palco" aria-hidden="true"></span>
+        <div>
+          <h2 id="criterios-title">Critérios e pesos</h2>
+          <p>Os professores registram notas inteiras de 1 a 10. A nota final combina as médias de três grupos.</p>
+        </div>
+        <div class="journey-section-body">
+          <ul class="journey-metrics" aria-label="Pesos dos critérios">
+            <li><strong>10%</strong>Presença e comportamento nos auxílios, comprometimento e participação em eventos.</li>
+            <li><strong>30%</strong>Deslocamento para cavalheiro ou Floreio para dama, além de Abraço e Postura e Equilíbrio.</li>
+            <li><strong>60%</strong>Passos, ritmo, corpo do ritmo, condução e musicalidade.</li>
+          </ul>
+          <div class="journey-simulator-card" hidden>
+            <p>Teste como as notas, a presença e os votos influenciam o resultado.</p>
+            <button type="button" class="button button-primary" id="journey-open-simulator" aria-haspopup="dialog" aria-controls="journey-simulator">Simular minha nota</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="journey-section journey-approval" id="avaliacao-interna" aria-labelledby="avaliacao-interna-title" tabindex="-1">
+        <div>
+          <h2 id="avaliacao-interna-title">Regras de aprovação</h2>
+          <p>Para avançar, o aluno precisa cumprir os três requisitos da audição.</p>
+        </div>
+        <div class="journey-section-body">
+          <ul class="journey-metrics" aria-label="Requisitos de aprovação">
+            <li><strong>80%</strong>de presença nas aulas, no mínimo</li>
+            <li><strong>7,0</strong>de nota final, no mínimo</li>
+            <li><strong>Mais da metade</strong>dos avaliadores a favor</li>
+          </ul>
+          <p>A presença nas aulas é conferida separadamente do cálculo da nota.</p>
+        </div>
+      </section>
+
+      <section class="journey-section journey-result" id="evolucao" aria-labelledby="evolucao-title" tabindex="-1">
+        <div>
+          <h2 id="evolucao-title">Resultado da audição</h2>
+          <p>A Secretaria registra o resultado oficial no encerramento da audição.</p>
+        </div>
+        <nav class="journey-team" aria-label="Acesso da equipe">
+          <a class="button button-primary" href="<%= systemOrigin %>/avaliacao">Professores</a>
+          <a class="button" href="<%= systemOrigin %>/admin/login">Secretaria</a>
+        </nav>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="journey-simulator-dialog" id="journey-simulator" aria-labelledby="journey-simulator-title">
+    <header class="journey-simulator-header">
+      <h2 id="journey-simulator-title">Simular minha nota</h2>
+      <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
+    </header>
+    <div class="journey-simulator-scroll">
+      <p class="journey-simulator-loading" role="status" hidden></p>
+      <button class="journey-simulator-retry" type="button" hidden>Tentar de novo</button>
+      <div id="journey-simulator-app"></div>
+    </div>
+  </dialog>
+
+  <footer class="journey-footer">
+    <div>
+      <a class="journey-footer-home" href="/">Voltar ao início · Centro de Danças Fênix</a>
+      <a class="fenix-top fenix-journey-top" href="#topo" aria-label="Voltar ao topo"><svg aria-hidden="true"><use href="/fenix-symbols.svg#top"></use></svg></a>
+    </div>
+  </footer>
+</body>
+</html>
+

@@ -1,0 +1,86 @@
+<% const initials = name => name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('pt-BR'); %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <% if (!missing) { %><%- include("partials/public-seo", { title: (profile ? profile.displayName : 'Nossa equipe') + ' | Centro de Danças Fênix', description: 'Conheça os professores e as especialidades da equipe do Centro de Danças Fênix, em Rio Branco, Acre.', seo: publicSeo(profile ? '/equipe/' + encodeURIComponent(profile.slug) + '/' : '/equipe/', profile?.portraitUrl ? { image: profile.portraitUrl, imageAlt: profile.displayName } : {}) }) %><% } %>
+  <% if (missing) { %><meta name="robots" content="noindex"><% } %>
+  <title><%= missing ? 'Perfil indisponível' : profile ? profile.displayName : 'Nossa equipe' %> | Centro de Danças Fênix</title>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=20">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/agenda-eventos.css?v=tema-padrao">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <link rel="stylesheet" href="/equipe.css?v=1">
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="public-foldable faculty-public">
+  <%- include('partials/public-event-header', { skipLabel: 'Ir para o conteúdo', navHref: profile || missing ? '/equipe/' : '/', navLabel: profile || missing ? 'Equipe' : 'Início' }) %>
+  <main id="conteudo" class="faculty-public-main">
+    <% if (profile) { %>
+      <article class="faculty-public-detail">
+        <div class="faculty-public-portrait faculty-public-feature">
+          <% if (profile.portraitUrl) { %>
+            <img src="<%= profile.portraitUrl %>" alt="" width="384" height="384" decoding="async">
+          <% } else { %>
+            <span aria-hidden="true"><%= initials(profile.displayName) %></span>
+          <% } %>
+        </div>
+        <div class="faculty-public-bio">
+          <header>
+            <p class="eyebrow"><a href="/equipe/">Nossa equipe</a></p>
+            <h1><%= profile.displayName %></h1>
+            <% if (profile.specialties) { %><p class="faculty-public-specialties"><%= profile.specialties %></p><% } %>
+          </header>
+          <p class="faculty-public-prose"><%= profile.biography %></p>
+          <% if (profile.experience) { %><section><h2>Formação e experiência</h2><p class="faculty-public-prose"><%= profile.experience %></p></section><% } %>
+          <% if (profile.trajectory) { %><section><h2>Trajetória artística</h2><p class="faculty-public-prose"><%= profile.trajectory %></p></section><% } %>
+        </div>
+      </article>
+    <% } else { %>
+      <header class="faculty-public-hero">
+        <p class="eyebrow">Rio Branco · Acre</p>
+        <% if (missing) { %>
+          <h1>Perfil <em>indisponível.</em></h1>
+          <a class="text-link faculty-public-link" href="/equipe/">Voltar à equipe <span aria-hidden="true">→</span></a>
+        <% } else { %>
+          <h1>Nossa <em>equipe.</em></h1>
+          <p>Conheça quem ensina dança de salão no Centro de Danças Fênix.</p>
+        <% } %>
+      </header>
+      <% if (!missing && profiles.length) { %>
+        <ul class="faculty-public-grid" aria-label="Professores">
+          <% for (const member of profiles) { %>
+            <li>
+              <a class="faculty-public-card" href="/equipe/<%= member.slug %>/">
+                <div class="faculty-public-portrait">
+                  <% if (member.portraitUrl) { %>
+                    <img src="<%= member.portraitUrl %>" alt="" width="384" height="384" loading="lazy" decoding="async">
+                  <% } else { %>
+                    <span aria-hidden="true"><%= initials(member.displayName) %></span>
+                  <% } %>
+                </div>
+                <div class="faculty-public-card-copy">
+                  <div>
+                    <h2><%= member.displayName %></h2>
+                    <% if (member.specialties) { %><p class="faculty-public-specialties"><%= member.specialties %></p><% } %>
+                  </div>
+                  <span class="faculty-public-arrow" aria-hidden="true">↗</span>
+                </div>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+      <% } else if (!missing) { %>
+        <div class="faculty-public-empty">
+          <p>Os perfis da equipe serão apresentados aqui.</p>
+          <a class="text-link faculty-public-link" href="/nossa-historia/">Conheça nossa história <span aria-hidden="true">→</span></a>
+        </div>
+      <% } %>
+    <% } %>
+  </main>
+</body>
+</html>

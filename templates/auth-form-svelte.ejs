@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fênix Dança</title>
+  <script>
+    try { if (localStorage.getItem('fenix-theme') === 'dark' || (!localStorage.getItem('fenix-theme') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark'); } catch (error) {}
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/home.css?v=8">
+  <link rel="stylesheet" href="/adm.css?v=13">
+  <link rel="stylesheet" href="/fenix-app.css?v=5">
+  <link rel="stylesheet" href="/app-svelte/style.css">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="admin-body login-body">
+  <div id="auth-form-app"></div>
+  <script id="auth-form-data" type="application/json"><%- safeJson({ mode, message: message || null, messageType: messageType || 'error', csrfToken, fields }) %></script>
+  <script src="/transitions.js"></script>
+  <script src="/toast.js"></script>
+  <script src="/back.js?v=2"></script>
+  <script type="module" src="/app-svelte/auth-form.js?v=confirmacao-email"></script>
+</body>
+</html>

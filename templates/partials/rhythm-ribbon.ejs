@@ -1,0 +1,17 @@
+<div class="rhythm-ribbon" data-rhythm-ribbon>
+  <div class="ribbon-viewport" tabindex="0" role="region" aria-label="Ritmos da Fênix">
+    <div class="ribbon-track">
+      <ul class="ribbon-list">
+        <% for (const ritmo of ritmos) { %>
+          <li><%= ritmo.nome %></li>
+        <% } %>
+      </ul>
+    </div>
+  </div>
+</div>
+<% if (typeof animateRibbon === 'undefined' || animateRibbon) { %>
+<script type="module">
+  import { setupRhythmRibbon } from '/ritmos-faixa.js?v=4';
+  document.querySelectorAll('[data-rhythm-ribbon]').forEach(setupRhythmRibbon);
+</script>
+<% } %>

@@ -1,207 +1,130 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Administrativo</title>
-    <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('fenix-theme');
-        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          t = 'dark';
-        }
-        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      } catch (e) {}
-    })();
-    </script>
-    <link rel="stylesheet" href="/adm.css?v=12">
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Secretaria · Avali | Acesso restrito</title>
+  <script src="/theme.js?v=2" data-theme-effect="soft"></script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=4">
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=1">
+  <link rel="stylesheet" href="/admin-login.css?v=3">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <%- include('partials/scrollbars') %>
 </head>
-<body class="admin-body">
-    <div class="theme-switch-floating">
-        <label class="theme-switch" title="Alternar tema">
-          <input class="theme-switch-input" type="checkbox" role="switch" aria-label="Alternar tema claro e escuro">
-          <div class="slider round">
-            <div class="sun-moon">
-              <svg class="moon-dot moon-dot-1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="moon-dot moon-dot-2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="moon-dot moon-dot-3" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="light-ray light-ray-1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="light-ray light-ray-2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="light-ray light-ray-3" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-dark cloud-1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-dark cloud-2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-dark cloud-3" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-light cloud-4" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-light cloud-5" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-              <svg class="cloud-light cloud-6" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
-            </div>
-            <div class="stars">
-              <svg class="star star-1" viewBox="0 0 20 20">
-                <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z"></path>
-              </svg>
-              <svg class="star star-2" viewBox="0 0 20 20">
-                <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z"></path>
-              </svg>
-              <svg class="star star-3" viewBox="0 0 20 20">
-                <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z"></path>
-              </svg>
-              <svg class="star star-4" viewBox="0 0 20 20">
-                <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z"></path>
-              </svg>
-            </div>
+<body class="admin-secure-page cinematic-backdrop">
+  <main class="secure-login">
+    <div class="secure-theme">
+      <%- include('partials/theme-switch', { extraClass: 'secure-native-theme' }) %>
+    </div>
+    <section class="secure-card" aria-labelledby="admin-login-title">
+      <img class="secure-logo" src="/assets/marca/fenix-app.png?v=2" alt="Centro de Danças Fênix" width="60" height="60">
+      <p class="secure-identity">Secretaria · Avali</p>
+      <h1 id="admin-login-title">Acesso restrito</h1>
+      <p class="secure-intro">Use a senha cadastrada para entrar no painel.</p>
+      <p class="secure-message" id="admin-login-message" role="alert"<% if (!message) { %> hidden<% } %>><%= message || '' %></p>
+      <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
+        <div id="adminBioPanel" class="secure-form" hidden>
+          <button type="button" class="secure-submit" id="adminBioBtn">Entrar com biometria</button>
+          <button type="button" class="secure-secondary" id="adminBioUsePassword">Usar a senha</button>
+        </div>
+      <% } %>
+      <form method="POST" action="/admin/login" class="secure-form" id="adminPasswordForm">
+        <div class="secure-field">
+          <label for="adminPassword">Senha de acesso</label>
+          <div class="secure-password">
+            <input id="adminPassword" name="password" type="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false"<% if (message) { %> aria-describedby="admin-login-message"<% } %>>
+            <button type="button" class="secure-toggle-password" id="adminPasswordToggle" aria-label="Mostrar senha" aria-controls="adminPassword" hidden>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Zm10-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/><path id="adminPasswordHiddenLine" d="m3 3 18 18" visibility="hidden"/></svg>
+            </button>
           </div>
-        </label>
-    </div>
-    <main class="admin-login-shell">
-        <div class="login-card">
-            <div style="margin-bottom: 20px;">
-                <img src="/images/fenix.svg" alt="Icon" style="height: 64px; width: auto;">
-            </div>
-            <div class="eyebrow">Painel administrativo</div>
-            <h1>Acesso restrito</h1>
-            <p class="panel-copy">
-                <code>Use a senha cadastrada.</code>
-            </p>
-
-        <% if (typeof message !== 'undefined' && message) { %>
-            <div id="toast-data" data-message="<%= message %>" data-type="error" style="display:none"></div>
-            <script>
-                document.addEventListener('DOMContentLoaded', () => {
-                    const dataEl = document.getElementById('toast-data');
-                    if (window.showToast && dataEl) {
-                        showToast(dataEl.dataset.message, dataEl.dataset.type);
-                    }
-                });
-            </script>
-        <% } %>
-
-        <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
-        <div id="adminBioPanel" class="stack-form" style="display:none">
-            <button type="button" id="adminBioBtn">Entrar com biometria</button>
-            <button type="button" id="adminBioUsePassword" class="ghost-link" style="justify-content:center;">Usar a senha</button>
         </div>
-        <% } %>
+        <button type="submit" class="secure-submit">Entrar no painel</button>
+      </form>
+      <nav class="secure-recovery" aria-label="Outras opções de acesso"><a href="/admin/forgot">Esqueci a senha</a><a href="/admin/emergency-login">Entrar com código</a></nav>
+      <a href="/" class="secure-home">← Voltar à página inicial</a>
+    </section>
+    <div class="cinematic-signature secure-signature" aria-hidden="true"><span>Fênix</span></div>
+  </main>
+  <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %><script src="/webauthn.js?v=3"></script><% } %>
+  <script defer src="/admin-login-viewport.js?v=1"></script>
+  <script>
+    (() => {
+      const form = document.getElementById('adminPasswordForm');
+      const input = document.getElementById('adminPassword');
+      const toggle = document.getElementById('adminPasswordToggle');
+      const slash = document.getElementById('adminPasswordHiddenLine');
+      const submit = form.querySelector('button[type=submit]');
+      const message = document.getElementById('admin-login-message');
+      const showMessage = (text) => {
+        message.textContent = text;
+        message.hidden = false;
+        input.setAttribute('aria-describedby', message.id);
+      };
 
-        <form method="POST" action="/admin/login" class="stack-form">
-            <label class="password-field">
-                <div class="password-wrapper">
-                    <input
-                        placeholder="Senha"
-                        type="password"
-                        id="adminPassword"
-                        name="password"
-                        required
-                        autocomplete="current-password"
-                    >
-                    <button
-                        type="button"
-                        class="toggle-password"
-                        data-target="adminPassword"
-                        aria-label="Mostrar senha"
-                        title="Mostrar senha"
-                    >👁</button>
-                </div>
-            </label>
-            <button type="submit">Entrar</button>
-        </form>
+      toggle.hidden = false;
+      toggle.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        slash.setAttribute('visibility', show ? 'visible' : 'hidden');
+      });
+      form.addEventListener('submit', (event) => {
+        if (submit.disabled || navigator.onLine === false) {
+          event.preventDefault();
+          if (navigator.onLine === false) showMessage('Não foi possível conectar ao Avali. Confira sua conexão e tente novamente.');
+          return;
+        }
+        if (input.type === 'text') toggle.click();
+        submit.disabled = true;
+        submit.textContent = 'Entrando…';
+        form.setAttribute('aria-busy', 'true');
+        try { sessionStorage.setItem('avaliAdminJustLoggedIn', '1'); } catch {}
+      });
+      window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        input.value = '';
+        submit.disabled = false;
+        submit.textContent = 'Entrar no painel';
+        form.removeAttribute('aria-busy');
+      });
 
-        <div class="admin-recovery-links">
-            <a href="/admin/forgot">Esqueci a senha</a>
-            <a href="/admin/emergency-login">Entrar com código</a>
-        </div>
-
-        <a href="/" class="back-link nav-action back">Voltar para a página inicial</a>
-    </div>
-
-    <script src="/transitions.js"></script>
-    <script src="/toast.js"></script>
-    <script src="/back.js"></script>
-    <script>
-    (function () {
-        const pw = document.getElementById('adminPassword');
-        if (pw) {
-            try {
-                pw.focus({ preventScroll: true });
-            } catch (e) {
-                pw.focus();
+      <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
+        const api = window.AvaliWebAuthn;
+        const admin = api?.admin;
+        const panel = document.getElementById('adminBioPanel');
+        if (!admin || !api.isUsableHere(<%- safeJson(webauthn.rpID) %>) || !admin.hasDevice()) return;
+        const bioButton = document.getElementById('adminBioBtn');
+        const passwordButton = document.getElementById('adminBioUsePassword');
+        function showPassword() {
+          panel.hidden = true;
+          form.hidden = false;
+          input.focus();
+        }
+        form.hidden = true;
+        panel.hidden = false;
+        passwordButton.addEventListener('click', showPassword);
+        bioButton.addEventListener('click', async () => {
+          bioButton.disabled = passwordButton.disabled = true;
+          bioButton.textContent = 'Aguardando biometria…';
+          try {
+            const url = await admin.login();
+            try { sessionStorage.removeItem('avaliAdminJustLoggedIn'); } catch {}
+            window.location.assign(url);
+          } catch (error) {
+            showMessage(api.friendlyError(error));
+            if (error?.serverSide && error.status === 401) {
+              admin.forget();
+              showPassword();
             }
-        }
-
-        document.querySelectorAll('.toggle-password').forEach(btn => {
-            btn.addEventListener('click', function () {
-                const input = document.getElementById(this.dataset.target);
-                if (!input) return;
-
-                const showing = input.type === 'text';
-                input.type = showing ? 'password' : 'text';
-                this.classList.toggle('is-visible', !showing);
-                this.setAttribute('aria-label', showing ? 'Mostrar senha' : 'Ocultar senha');
-                this.title = showing ? 'Mostrar senha' : 'Ocultar senha';
-                this.textContent = showing ? '👁' : '🙈';
-            });
+            bioButton.disabled = passwordButton.disabled = false;
+            bioButton.textContent = 'Entrar com biometria';
+          }
         });
+      <% } %>
     })();
-    </script>
-    <% if (typeof webauthn !== 'undefined' && webauthn.enabled) { %>
-    <script src="/webauthn.js?v=3"></script>
-    <script>
-    (function () {
-        var api = window.AvaliWebAuthn;
-        var admin = api && api.admin;
-        var panel = document.getElementById('adminBioPanel');
-        var form = document.querySelector('form[action="/admin/login"]');
-        if (!admin || !panel || !form) return;
-
-        var rpID = <%- safeJson(webauthn.rpID) %>;
-        if (!api.isUsableHere(rpID)) return;
-
-        // Depois de entrar com a senha, o painel oferece ativar a biometria (aviso único)
-        form.addEventListener('submit', function () {
-            try { sessionStorage.setItem('avaliAdminJustLoggedIn', '1'); } catch (e) {}
-        });
-
-        // Só oferece a biometria em aparelho onde o admin já a ativou
-        if (!admin.hasDevice()) return;
-
-        var bioBtn = document.getElementById('adminBioBtn');
-        var usePassword = document.getElementById('adminBioUsePassword');
-
-        function showPasswordForm() {
-            panel.style.display = 'none';
-            form.style.display = '';
-            var pw = document.getElementById('adminPassword');
-            if (pw) { try { pw.focus({ preventScroll: true }); } catch (e) { pw.focus(); } }
-        }
-
-        form.style.display = 'none';
-        panel.style.display = '';
-
-        usePassword.addEventListener('click', showPasswordForm);
-
-        bioBtn.addEventListener('click', function () {
-            bioBtn.disabled = true;
-            bioBtn.textContent = 'Aguardando biometria...';
-
-            admin.login().then(function (url) {
-                try { sessionStorage.removeItem('avaliAdminJustLoggedIn'); } catch (e) {}
-                window.location.href = url;
-            }).catch(function (error) {
-                bioBtn.disabled = false;
-                bioBtn.textContent = 'Entrar com biometria';
-                // 401: a chave não vale mais (removida/revogada/senha do admin trocada). Volta para a senha.
-                if (error && error.serverSide && error.status === 401) {
-                    admin.forget();
-                    showPasswordForm();
-                }
-                if (window.showToast) showToast(api.friendlyError(error), 'error');
-            });
-        });
-    })();
-    </script>
-    <% } %>
-    <script src="/theme.js"></script>
+  </script>
 </body>
 </html>

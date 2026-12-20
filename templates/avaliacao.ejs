@@ -17,17 +17,28 @@
       } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="/avaliacao.css?v=8">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/avaliacao.css?v=13">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=5">
+    <link rel="stylesheet" href="/fenix-efeitos.css?v=2">
+    <script>
+      // Liga os efeitos de rolagem antes da primeira pintura.
+      document.documentElement.classList.add('efeitos-ativos');
+    </script>
+    <noscript>
+      <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+    </noscript>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
 </head>
 
 <body>
     <main class="page-shell">
         <header class="page-header">
             <div class="header-brand">
-                <img src="/images/fenix-app.png?v=2" alt="Icon">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Icon">
                 <div>
                     <span class="eyebrow">Professor avaliador</span>
                     <h1>
@@ -36,19 +47,22 @@
                 </div>
             </div>
             <div class="header-actions">
-                <a href="/turmas/<%= encodeURIComponent(evaluatorName) %>" class="ghost-link nav-action back" onclick="return confirm('Deseja voltar para a seleção de turmas?')">Voltar à turma</a>
+                <a href="/turmas/<%= encodeURIComponent(evaluatorName) %>" class="ghost-link nav-action back fenix-back" onclick="return confirm('Deseja voltar para a seleção de turmas?')">Voltar à turma</a>
                 <form action="/teacher/logout" method="POST" style="margin:0;" onsubmit="return confirm('Deseja realmente sair do sistema?')">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <button type="submit" class="ghost-link" style="padding:8px 16px;">Sair</button>
+                    <button type="submit" class="ghost-link fenix-logout"><span>Sair</span></button>
                 </form>
             </div>
         </header>
 
-        <section class="page-note">
+    <section class="page-note reveal">
             <div>
-                <p style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    Notas válidas: inteiros de 1 a 10 ou <strong>X</strong> para item não avaliado.
-                    <button type="button" class="help-tip" id="rulesHelpBtn" aria-label="Ver regras de aprovação" title="Regras de aprovação">?</button>
+                <p>
+                    Use notas inteiras de 1 a 10. Apagar uma nota e salvar remove o lançamento anterior.
+                    <span class="evaluation-rules-hint">
+                        Em caso de dúvidas
+                        <button type="button" class="evaluation-rules-button" id="rulesHelpBtn" aria-label="Regras de aprovação" aria-expanded="false" aria-controls="rulesPopover"><span class="evaluation-rules-symbol" aria-hidden="true">?</span></button>
+                    </span>
                 </p>
                 <% if (turma && turma.ritmos_avaliados) { %>
                     <p class="subtle-note"><strong>Ritmos avaliados:</strong> <code><%= turma.ritmos_avaliados %></code>
@@ -76,7 +90,8 @@
                 <span class="leg-peso3" title="Passos + Ritmo + Corpo do ritmo + Condução + Musicalidade">Peso 3 - 60%</span>
                 <span class="leg-presenca">Presença nas aulas: mínimo de 80%</span>
             </div>
-            <div class="table-wrap">
+            <p id="tableScrollHint" class="table-scroll-hint" hidden>Deslize a tabela para ver todos os critérios. Com a tabela em foco, use ← e →.</p>
+            <div class="table-wrap reveal" role="region" aria-label="Planilha de notas" tabindex="0">
                 <table>
                     <thead>
                         <tr>
@@ -86,18 +101,9 @@
                                 <span class="th-full">Presença nas aulas</span>
                                 <span class="th-short">Presença</span>
                             </th>
-                            <th class="peso1">
-                                <span class="th-full">Presença e comportamento nos auxílios</span>
-                                <span class="th-short">Pres. Auxílios</span>
-                            </th>
-                            <th class="peso1">
-                                <span class="th-full">Comprometimento e participação em eventos</span>
-                                <span class="th-short">Comprom.</span>
-                            </th>
-                            <th class="peso2">
-                                <span class="th-full">Deslocamento Cavalheiro / Floreio Dama</span>
-                                <span class="th-short">Desloc./Floreio</span>
-                            </th>
+                            <th class="peso1" aria-label="Presença e comportamento nos auxílios" title="Presença e comportamento nos auxílios">Auxílios</th>
+                            <th class="peso1" aria-label="Comprometimento e participação em eventos" title="Comprometimento e participação em eventos">Comprom. e eventos</th>
+                            <th class="peso2" aria-label="Deslocamento do cavalheiro ou Floreio da dama" title="Deslocamento do cavalheiro ou Floreio da dama">Deslocamento / Floreio</th>
                             <th class="peso2">
                                 <span class="th-full">Abraço e Postura</span>
                                 <span class="th-short">Abraço e Post.</span>
@@ -135,7 +141,7 @@
                                     <%= i + 1 %>
                                 </td>
                                 <td class="candidate-name">
-                                    <%= cand.name %>
+                                    <%= cand.displayName || cand.name %>
                                 </td>
                                 <td>
                                     <%= cand.presence %>
@@ -179,7 +185,7 @@
             </div>
         </form>
 
-        <div class="rules-popover" id="rulesPopover" hidden>
+        <div class="rules-popover" id="rulesPopover" role="dialog" aria-label="Regras de aprovação" hidden>
             <div class="rules-popover-header">
                 <strong>Regras de aprovação</strong>
                 <button type="button" class="rules-popover-close" id="rulesHelpClose" aria-label="Fechar">×</button>
@@ -191,7 +197,11 @@
                 <li><strong>Peso 3 (60%):</strong> média de Passos, Ritmo, Corpo do ritmo, Condução e Musicalidade.</li>
                 <li><strong>Corte:</strong> nota final ≥ 7,0.</li>
                 <li><strong>Maioria simples:</strong> mais da metade dos avaliadores precisa aprovar. Empate reprova.</li>
-                <li><strong>X:</strong> item não avaliado - não entra na média (não conta como zero).</li>
+            </ul>
+            <h2 class="rules-observations">Observações</h2>
+            <ul>
+                <li><strong>Notas válidas:</strong> números inteiros de 1 a 10.</li>
+                <li><strong>Campo em branco:</strong> ao salvar, remove sua nota anterior. Se nenhum professor avaliar o critério, ele aparece como “—” e entra como zero no cálculo.</li>
             </ul>
         </div>
     </main>
@@ -297,9 +307,14 @@
             // Indicação de scroll horizontal
             const wrap = document.querySelector('.table-wrap');
             if (wrap) {
+                const hint = document.getElementById('tableScrollHint');
                 function updateScrollHints() {
                     const max = wrap.scrollWidth - wrap.clientWidth;
-                    wrap.classList.toggle('has-overflow', max > 8);
+                    const overflowing = max > 8;
+                    hint.hidden = !overflowing;
+                    if (overflowing) wrap.setAttribute('aria-describedby', hint.id);
+                    else wrap.removeAttribute('aria-describedby');
+                    wrap.classList.toggle('has-overflow', overflowing);
                     wrap.classList.toggle('scrolled-start', wrap.scrollLeft > 8);
                     wrap.classList.toggle('scrolled-end', wrap.scrollLeft >= max - 8);
                 }
@@ -311,7 +326,7 @@
     </script>
     <script>
     (function () {
-        const helpBtns = document.querySelectorAll('.help-tip');
+        const helpBtns = document.querySelectorAll('#rulesHelpBtn, .help-tip');
         const pop = document.getElementById('rulesPopover');
         const closeBtn = document.getElementById('rulesHelpClose');
         if (!pop || !helpBtns.length) return;
@@ -375,8 +390,21 @@
         });
     })();
     </script>
-    <script src="/theme.js"></script>
-    <script src="/back.js"></script>
+    <script src="/efeitos.js?v=1"></script>
+  <script>
+    // Liga os efeitos de rolagem.
+    if (window.FenixEfeitos) {
+      window.FenixEfeitos.init({
+        reveal: '.reveal',
+        contadores: '[data-count]',
+        temas: '[data-tema-secao]',
+        progresso: '[data-progresso]'
+      });
+    }
+  </script>
+
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
 </body>
 
 </html>

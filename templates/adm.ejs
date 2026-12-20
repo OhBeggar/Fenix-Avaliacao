@@ -15,13 +15,17 @@
       } catch (e) {}
     })();
     </script>
-    <link rel="stylesheet" href="/theme.css">
-    <link rel="stylesheet" href="/adm.css?v=12">
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/theme.css?v=4">
+    <link rel="stylesheet" href="/adm.css?v=painel-fenix">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/fenix-app.css?v=6">
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
+  <%- include('partials/scrollbars') %>
+  <link rel="stylesheet" href="/cinematic-backdrop.css?v=4">
 </head>
-<body class="admin-body admin-dashboard-body">
+<body class="admin-body admin-dashboard-body cinematic-backdrop">
+  <%- include('partials/cinematic-wordmark', { positionClass: 'admin-backdrop-signature' }) %>
     <%
         const totalTurmas = turmas.length;
         const totalTeachers = teachers.length;
@@ -35,7 +39,7 @@
     <div class="admin-app">
         <aside class="admin-sidebar" id="adminSidebar" aria-label="Navegação administrativa">
             <a href="#dashboard" class="brand-lockup">
-                <img src="/images/fenix-app.png?v=2" alt="Fênix Dança">
+                <img src="/assets/marca/fenix-app.png?v=2" alt="Fênix Dança">
                 <span>
                     <strong>Fênix Dança</strong>
                     <small>Secretaria</small>
@@ -88,7 +92,7 @@
                     <a href="/" class="ghost-link nav-action back">Início</a>
                     <form action="/admin/logout" method="POST" style="display:inline;">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                        <button type="submit" class="danger nav-action exit">Sair</button>
+                        <button type="submit" class="danger nav-action exit fenix-logout"><span>Sair</span></button>
                     </form>
                 </div>
             </header>
@@ -284,13 +288,13 @@
                     <button type="submit">Adicionar aluno</button>
                 </form>
 
-                <article class="form-card bulk-candidates">
+                <form action="/admin/candidate/bulk/preview" method="POST" class="form-card bulk-candidates">
                     <h3>Cadastro em lote</h3>
-                    <p class="panel-copy">Um nome por linha. Linhas vazias são ignoradas.</p>
-
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <fieldset>
                     <label>
                         Turma
-                        <select name="bulkTurmaId" id="bulkTurmaId" required>
+                        <select name="turmaId" required>
                             <option value="">Selecione uma turma...</option>
                             <% turmas.forEach(t => { %>
                                 <option value="<%= t.id %>"><%= t.name %></option>
@@ -299,25 +303,33 @@
                     </label>
                     <label>
                         Gênero padrão
-                        <select id="bulkGender">
+                        <select name="gender">
                             <option value="female">Dama</option>
                             <option value="male">Cavalheiro</option>
                         </select>
                     </label>
                     <label>
                         Status
-                        <select id="bulkStatus">
+                        <select name="status">
                             <option value="Bolsista">Bolsista</option>
                             <option value="Auxiliar">Auxiliar</option>
                         </select>
                     </label>
                     <label>
                         Lista de nomes
-                        <textarea id="bulkNames" rows="8" placeholder="Maria Silva&#10;João Santos&#10;Ana Costa"></textarea>
+                        <textarea name="names" rows="7" required aria-describedby="bulk-name-hint" placeholder="Maria Silva&#10;M João Santos&#10;F Ana Costa"></textarea>
                     </label>
-                    <button type="button" id="bulkAddBtn">Adicionar todos</button>
-                    <p class="hint-mini" id="bulkHint"></p>
-                </article>
+                    <p class="panel-copy bulk-name-hint" id="bulk-name-hint">Um nome por linha. Use M ou F antes do nome para indicar Cavalheiro ou Dama.</p>
+                    <button type="submit">Revisar lista</button>
+                    </fieldset>
+                    <p class="bulk-feedback" role="status"></p>
+                    <section class="bulk-preview" data-bulk-preview hidden aria-labelledby="bulk-preview-heading">
+                        <h4 id="bulk-preview-heading" tabindex="-1">Prévia do cadastro</h4>
+                        <p data-bulk-summary></p>
+                        <ul aria-label="Nomes na prévia"></ul>
+                        <button type="submit">Confirmar cadastro</button>
+                    </section>
+                </form>
 
                 <% if (turmas.length === 0) { %>
                     <div class="empty-state">
@@ -362,20 +374,17 @@
                     </div>
                 </div>
 
-                <form action="/admin/teacher/add" method="POST" class="candidate-form form-card">
+                <form action="/admin/faculty/register" method="POST" class="candidate-form form-card">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <label>
                         Nome completo
                         <input type="text" name="name" required placeholder="Nome do professor">
                     </label>
                     <label>
-                        E-mail
-                        <input type="email" name="email" required maxlength="254" placeholder="professor@exemplo.com" autocomplete="email">
+                        E-mail (opcional)
+                        <input type="email" name="email" maxlength="254" placeholder="professor@exemplo.com" autocomplete="email">
                     </label>
-                    <label>
-                        Senha inicial
-                        <input type="password" name="password" placeholder="Padrão 1532 se vazio" autocomplete="new-password">
-                    </label>
+                    <p class="field-hint">O cadastro gera uma credencial individual e temporária para o professor criar a senha pessoal.</p>
                     <button type="submit">Adicionar professor</button>
                 </form>
 
@@ -383,11 +392,21 @@
                     <% teachers.forEach(t => { %>
                         <article class="person-card searchable-card" data-search="<%= t.name.toLowerCase() %>">
                             <div>
-                                <span class="avatar-chip"><%= t.name.charAt(0).toUpperCase() %></span>
+                                <span class="avatar-chip"><% if (t.photo_updated_at) { %><img src="/teacher/foto/<%= t.id %>?v=<%= encodeURIComponent(t.photo_updated_at) %>" alt=""><% } else { %><%= t.name.charAt(0).toUpperCase() %><% } %></span>
                                 <h3><%= t.name %></h3>
                                 <p>Professor avaliador</p>
                                 <p><%= t.email || 'E-mail não informado' %></p>
+                                <% if (t.deactivated_at) { %><p class="pending-note">Acesso desativado</p><% } else if (Number(t.must_change_password) === 1) { %><p class="pending-note">Primeiro acesso pendente</p><% } %>
                             </div>
+                            <% if (t.deactivated_at || t.has_temporary_access) { %>
+                                <form action="/admin/teacher/temporary-access" method="POST" class="js-confirm-form"
+                                      data-confirm-message="Gerar um novo acesso temporário para <%= t.name %>?">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <input type="hidden" name="teacherId" value="<%= t.id %>">
+                                    <button type="submit" class="ghost-link"><%= t.deactivated_at ? 'Reativar e gerar acesso' : 'Gerar nova credencial' %></button>
+                                </form>
+                            <% } %>
+                            <% if (!t.deactivated_at) { %>
                             <form action="/admin/teacher/update" method="POST" class="mini-form teacher-edit-form">
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                 <input type="hidden" name="teacherId" value="<%= t.id %>">
@@ -401,22 +420,23 @@
                                 </label>
                                 <button type="submit">Salvar dados</button>
                             </form>
-                            <button type="button" class="ghost-link" data-reset-teacher="<%= t.id %>" data-reset-name="<%= t.name %>">
-                                Gerar código de reset
-                            </button>
+                            <% if (Number(t.must_change_password) !== 1) { %>
+                                <button type="button" class="ghost-link" data-reset-teacher="<%= t.id %>" data-reset-name="<%= t.name %>">Gerar código de recuperação</button>
+                            <% } %>
 <% const passkeyCount = (typeof webauthnCounts !== 'undefined' && webauthnCounts && webauthnCounts[t.id]) || 0; %>
                             <% if (passkeyCount > 0) { %>
                                 <button type="button" class="ghost-link" data-revoke-passkeys="<%= t.id %>" data-revoke-name="<%= t.name %>">
                                     Revogar biometria (<%= passkeyCount %>)
                                 </button>
                             <% } %>
-                                                        <form action="/admin/teacher/delete" method="POST" class="js-confirm-form"
-                                                                    data-confirm-title="Remover professor"
-                                                                    data-confirm-message="Tem certeza que deseja remover o professor <%= t.name %>?">
-                                                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <form action="/admin/teacher/deactivate" method="POST" class="js-confirm-form"
+                                  data-confirm-title="Desativar acesso"
+                                  data-confirm-message="Desativar o acesso de <%= t.name %>? As avaliações e os vínculos com turmas serão preservados.">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                 <input type="hidden" name="teacherId" value="<%= t.id %>">
-                                <button type="submit" class="danger ghost-danger">Remover</button>
+                                <button type="submit" class="danger ghost-danger">Desativar acesso</button>
                             </form>
+                            <% } %>
                         </article>
                     <% }) %>
                 </div>
@@ -441,7 +461,7 @@
                         Professor responsável
                         <select name="teacherId" required>
                             <option value="">Selecione...</option>
-                            <% teachers.forEach(t => { %>
+                            <% teachers.filter(t => !t.deactivated_at).forEach(t => { %>
                                 <option value="<%= t.id %>"><%= t.name %></option>
                             <% }) %>
                         </select>
@@ -626,7 +646,7 @@
 
     <dialog id="resetCodeModal" class="admin-modal">
         <div class="modal-header">
-            <h3>Código de reset</h3>
+            <h3>Código do professor</h3>
         </div>
         <p id="resetCodeTeacher" class="modal-body-text"></p>
         <p class="pin-hero"><strong id="resetCodePin">-----</strong></p>
@@ -850,7 +870,6 @@
         (function () {
             const forms = [
                 { selector: 'form[action="/admin/candidate/add"]', tab: 'alunos', ok: 'Aluno adicionado.' },
-                { selector: 'form[action="/admin/teacher/add"]', tab: 'professores', ok: 'Professor adicionado.' },
                 { selector: 'form[action="/admin/turma/add"]', tab: 'turmas', ok: 'Turma criada.' },
             ];
 
@@ -894,51 +913,6 @@
                         if (button) button.disabled = false;
                     }
                 });
-            });
-        })();
-
-        (function () {
-            const button = document.getElementById('bulkAddBtn');
-            if (!button) return;
-
-            button.addEventListener('click', async () => {
-                const names = document.getElementById('bulkNames')?.value || '';
-                const turmaId = document.getElementById('bulkTurmaId')?.value || '';
-                const gender = document.getElementById('bulkGender')?.value || 'female';
-                const status = document.getElementById('bulkStatus')?.value || 'Bolsista';
-                const csrf = document.querySelector('input[name="_csrf"]')?.value || '';
-                const hint = document.getElementById('bulkHint');
-
-                if (!turmaId || !names.trim()) {
-                    if (window.showToast) showToast('Informe a turma e ao menos um nome.', 'error');
-                    return;
-                }
-
-                button.disabled = true;
-                if (hint) hint.textContent = 'Adicionando alunos...';
-                try {
-                    const response = await fetch('/admin/candidate/bulk', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-Token': csrf,
-                        },
-                        credentials: 'same-origin',
-                        body: JSON.stringify({ names, turmaId, gender, status, _csrf: csrf }),
-                    });
-                    const data = await response.json().catch(() => ({}));
-                    if (!response.ok || !data.ok) throw new Error(data.message || 'Não foi possível cadastrar os alunos.');
-
-                    if (window.showToast) showToast(data.message || 'Alunos adicionados.', 'success');
-                    try { sessionStorage.setItem('adminActiveTab', 'alunos'); } catch (error) {}
-                    window.location.hash = 'alunos';
-                    window.setTimeout(() => window.location.reload(), 450);
-                } catch (error) {
-                    if (window.showToast) showToast(error.message, 'error');
-                    if (hint) hint.textContent = '';
-                    button.disabled = false;
-                }
             });
         })();
 
@@ -1387,7 +1361,15 @@
             });
         })();
     </script>
-    <script src="/theme.js"></script>
-    <script src="/back.js"></script>
+    <script type="module">
+        import { mountBulkCandidates } from '/admin-bulk-candidates.mjs';
+        const bulkForm = document.querySelector('.bulk-candidates');
+        if (bulkForm) mountBulkCandidates(bulkForm, () => {
+            window.location.hash = 'alunos';
+            window.location.reload();
+        });
+    </script>
+    <script src="/theme.js?v=2"></script>
+    <script src="/back.js?v=2"></script>
 </body>
 </html>

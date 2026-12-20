@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turmas e horários | Centro de Danças Fênix</title>
+  <%- include("partials/public-seo", { title: 'Turmas e horários' + ' | Centro de Danças Fênix', description: 'Consulte os horários e a situação das matrículas nas turmas de dança de salão do Centro de Danças Fênix, em Rio Branco.', seo: publicSeo('/horarios/') }) %>
+  <script>
+    try {
+      const saved = localStorage.getItem('fenix-theme');
+      const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch {}
+  </script>
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/landing.css?v=20">
+  <link rel="stylesheet" href="/app-svelte/style.css?v=horarios-e-historia">
+  <link rel="stylesheet" href="/dobraveis-publico.css?v=2">
+  <%- include('partials/scrollbars') %>
+</head>
+<body class="public-foldable">
+  <div id="schedule-app"></div>
+  <noscript>Ative o JavaScript para consultar e filtrar a grade de horários.</noscript>
+  <% if (typeof schoolSchedule !== 'undefined') { %>
+    <script id="public-schedule-data" type="application/json"><%- safeJson(schoolSchedule) %></script>
+  <% } %>
+  <script type="module" src="/app-svelte/schedule.js?v=horarios-e-historia"></script>
+</body>
+</html>

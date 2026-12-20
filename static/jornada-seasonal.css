@@ -1,0 +1,123 @@
+.journey-hero-copy { position: relative; z-index: 3; }
+.journey-hero-photo { z-index: 1; }
+
+.journey-season-note {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 14px;
+  max-width: min(40vw, 280px);
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--journey-season-accent, var(--journey-pink)) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--journey-curtain) 76%, transparent);
+  color: var(--journey-season-accent, var(--journey-pink));
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.journey-season-effects {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 77% 20%, var(--journey-season-glow, transparent), transparent 52%);
+  transition: opacity .6s ease;
+}
+
+[data-estacao] .journey-season-effects { opacity: 1; }
+.journey-season-effects::before,
+.journey-season-effects::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.journey-season-effects::before {
+  top: -24%;
+  right: 2%;
+  width: 54%;
+  height: 142%;
+  background: linear-gradient(112deg, transparent 25%, color-mix(in srgb, var(--journey-season-accent) 2%, transparent) 46%, color-mix(in srgb, var(--journey-season-accent) 4%, transparent) 53%, transparent 75%);
+  filter: blur(14px);
+  opacity: .5;
+  transform: rotate(7deg);
+}
+.journey-season-effects::after {
+  inset: -6%;
+  background: radial-gradient(ellipse at 77% 22%, var(--journey-season-glow, transparent), transparent 45%);
+  opacity: .48;
+}
+.journey-season-effects i {
+  position: absolute;
+  z-index: 1;
+  top: var(--particle-top);
+  right: var(--particle-right);
+  width: var(--particle-size);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--particle-color, var(--journey-season-accent));
+  box-shadow: 0 0 9px color-mix(in srgb, var(--particle-color, var(--journey-season-accent)) 54%, transparent);
+  opacity: .52;
+}
+.journey-season-effects i:nth-child(1) { --particle-top: 28%; --particle-right: 18%; --particle-size: 3px; }
+.journey-season-effects i:nth-child(2) { --particle-top: 38%; --particle-right: 29%; --particle-size: 2px; }
+.journey-season-effects i:nth-child(3) { --particle-top: 13%; --particle-right: 9%; --particle-size: 3px; }
+.journey-season-effects i:nth-child(4) { --particle-top: 53%; --particle-right: 23%; --particle-size: 2px; }
+.journey-season-effects i:nth-child(5) { --particle-top: 23%; --particle-right: 37%; --particle-size: 2px; }
+.journey-season-effects i:nth-child(6) { --particle-top: 43%; --particle-right: 7%; --particle-size: 2px; }
+.journey-season-effects i:nth-child(7) { --particle-top: 64%; --particle-right: 14%; --particle-size: 3px; }
+.journey-season-effects i:nth-child(8) { --particle-top: 9%; --particle-right: 27%; --particle-size: 2px; }
+
+:root[data-estacao="carnaval"] { --journey-season-accent: #efafd9; --journey-season-glow: #b95aa92e; }
+:root[data-estacao="sao-joao"], :root[data-estacao="dia-do-forro"] { --journey-season-accent: #ffc58c; --journey-season-glow: #db8b4d26; }
+:root[data-estacao="natal"] { --journey-season-accent: #f5d2a0; --journey-season-glow: #b7aa6126; }
+:root[data-estacao="ano-novo"] { --journey-season-accent: #f2d7a4; --journey-season-glow: #a895d02b; }
+:root[data-estacao="dia-da-mulher"], :root[data-estacao="dia-das-maes"] { --journey-season-accent: #f0b1c5; --journey-season-glow: #c15a8228; }
+:root[data-estacao="dia-internacional-da-danca"] { --journey-season-accent: #d9b8ff; --journey-season-glow: #75529b2b; }
+:root[data-estacao="pascoa"] { --journey-season-accent: #c0e0b5; --journey-season-glow: #78aa7528; }
+:root[data-estacao="dia-dos-namorados"] { --journey-season-accent: #f4acc5; --journey-season-glow: #a93e672b; }
+:root[data-estacao="dia-dos-pais"] { --journey-season-accent: #b9d2f0; --journey-season-glow: #5a789928; }
+:root[data-estacao="dia-das-bruxas"] { --journey-season-accent: #d4afea; --journey-season-glow: #78538d2d; }
+:root[data-estacao="consciencia-negra"], :root[data-estacao="dia-do-samba"] { --journey-season-accent: #f0ce90; --journey-season-glow: #b77f3c29; }
+:root[data-estacao="dia-do-tango"] { --journey-season-accent: #f3aab4; --journey-season-glow: #943a4a2b; }
+
+[data-estacao="natal"] .journey-season-effects i { --particle-color: #fff0c9; }
+[data-estacao="carnaval"] .journey-season-effects i:nth-child(3n + 1) { --particle-color: #ffd179; border-radius: 1px; }
+[data-estacao="carnaval"] .journey-season-effects i:nth-child(3n + 2) { --particle-color: #f4a5d7; border-radius: 1px; }
+[data-estacao="sao-joao"] .journey-season-effects i,
+[data-estacao="dia-do-forro"] .journey-season-effects i { --particle-color: #ffd59d; }
+[data-estacao="dia-do-samba"] .journey-season-effects i { --particle-color: #ffe0a0; }
+[data-estacao="dia-das-bruxas"] .journey-season-effects i { --particle-color: #e5c9ff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-estacao] .journey-season-effects::before { animation: journey-beam 18s ease-in-out infinite alternate; }
+  [data-estacao] .journey-season-effects i { animation: journey-particle 5.6s ease-in-out var(--particle-delay, 0s) infinite; }
+  [data-estacao] .journey-season-effects i:nth-child(2n) { --particle-delay: -2.8s; }
+  [data-estacao] .journey-season-effects i:nth-child(3n) { --particle-delay: -1.6s; }
+  [data-estacao="dia-do-samba"] .journey-season-effects i { animation-name: journey-rhythm; }
+  [data-estacao="carnaval"] .journey-season-effects i { animation-name: journey-confetti; animation-duration: 6.4s; }
+  .journey-season-note:not([hidden]) { animation: journey-label-in .45s ease-out both; }
+  @keyframes journey-beam { from { opacity: .28; transform: translateX(-1%) rotate(7deg); } to { opacity: .5; transform: translateX(1%) rotate(9deg); } }
+  @keyframes journey-particle { 0%, 100% { opacity: .16; transform: translate3d(0, 3px, 0) scale(.7); } 48% { opacity: .7; transform: translate3d(-4px, -5px, 0) scale(1.15); } }
+  @keyframes journey-rhythm { 0%, 100% { opacity: .22; transform: translateY(2px) scale(.8); } 50% { opacity: .68; transform: translateY(-2px) scale(1.25); } }
+  @keyframes journey-confetti { 0%, 100% { opacity: .15; transform: translateY(2px) rotate(0) scale(.75); } 50% { opacity: .74; transform: translate(5px, -5px) rotate(70deg) scale(1); } }
+  @keyframes journey-label-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-season-effects, .journey-season-note { transition: none; animation: none !important; }
+}
+
+@media (max-width: 700px) {
+  .journey-season-note { max-width: min(58vw, 245px); font-size: .56rem; }
+  .journey-season-effects::before { width: 70%; right: -8%; opacity: .32; }
+  .journey-season-effects::after { background-position: 80% 20%; }
+}

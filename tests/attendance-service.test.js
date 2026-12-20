@@ -8,9 +8,30 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avali-attendance-'));
 process.env.EVALUATIONS_DB_PATH = path.join(tempDir, 'evaluations.db');
 
 const service = require('../src/services/evaluation-service');
+const { classroomAttendanceView } = require('../src/utils/classroom-attendance-view.mjs');
 const { db } = require('../src/db');
 
 service.initDb();
+
+test('Central da Turma distingue zero aulas de 0% real e usa o corte oficial de 80%', () => {
+    const noClasses = classroomAttendanceView(0, {
+        1: { source: 'manual', percentage: 0, label: '0%' },
+        2: { source: 'manual', percentage: 90, label: '90%' },
+    });
+    assert.equal(noClasses.average, '—');
+    assert.equal(noClasses.riskCount, '—');
+    assert.deepEqual(noClasses.rows[1], { state: 'pending', label: '—', detail: 'Sem aulas contabilizadas' });
+    assert.deepEqual(noClasses.rows[2], { state: 'manual', label: '90%', detail: 'Frequência informada manualmente' });
+
+    const percentages = [0, 79, 80, 100];
+    const consolidated = Object.fromEntries(percentages.map((percentage, id) => [id, {
+        source: 'attendance', percentage, label: `${percentage}%`, present: percentage, absent: 100 - percentage,
+    }]));
+    const view = classroomAttendanceView(100, consolidated);
+    assert.deepEqual(Object.values(view.rows).map(({ state }) => state), ['insufficient', 'insufficient', 'sufficient', 'sufficient']);
+    assert.equal(view.rows[0].label, '0%');
+    assert.equal(view.riskCount, 2);
+});
 
 test.after(() => {
     db.close();
@@ -99,4 +120,20 @@ test('isPresenceEligible reflete o mesmo corte de 80% usado no resultado final',
     });
     summary = service.getAttendanceSummary(turma.id)[candidate.id];
     assert.equal(summary.percentage >= 80, true);
+});
+
+test('presença real abaixo de 80% continua abaixo do corte após formatar a exibição', () => {
+    const { turma, candidate } = createTurmaWithCandidate();
+    service.setAttendanceForTurma(turma.id, {
+        total_aulas: '404',
+        [`aulas_${candidate.id}`]: '323',
+    });
+    const summary = service.getAttendanceSummary(turma.id)[candidate.id];
+    assert.equal(summary.label, '79.95%');
+    assert.ok(summary.percentage < 80);
+
+    service.generateSessionCode(turma.id);
+    const evaluator = service.getOrCreateEvaluator('Avaliador do corte de presença');
+    service.touchEvaluatorForSession(evaluator.id, turma.id);
+    assert.equal(service.getResultsReport(turma.id).results[0].status, 'Presença insuficiente');
 });

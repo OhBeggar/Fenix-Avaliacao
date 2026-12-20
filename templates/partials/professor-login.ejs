@@ -1,0 +1,85 @@
+<%
+const savedName = typeof professorName === 'string' ? professorName : '';
+const notice = typeof message === 'string' ? message : '';
+const passkeys = typeof webauthn === 'undefined' ? { enabled: false } : webauthn;
+const sessionName = typeof signedInProfileName === 'string' ? signedInProfileName : '';
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Avali | Portal do professor</title>
+  <script src="/theme.js?v=4" data-theme-effect="soft"></script>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+  <% if (enhanced) { %><link rel="stylesheet" href="/app-svelte/style.css?v=professor-portal"><% } %>
+  <link rel="stylesheet" href="/theme-switch.css?v=1">
+  <link rel="stylesheet" href="/professor-login.css?v=4">
+  <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+  <%- include('./scrollbars') %>
+</head>
+<body class="professor-login">
+  <header class="professor-login-header">
+    <a href="/" class="professor-brand">
+      <img src="/assets/marca/fenix-app.png?v=2" width="36" height="36" alt="">
+      <span>Centro de Danças<strong>Fênix</strong></span>
+    </a>
+    <%- include('./theme-switch', { extraClass: 'professor-theme' }) %>
+  </header>
+
+  <main class="professor-login-main">
+    <aside class="professor-institution" aria-labelledby="professor-institution-title">
+      <div class="professor-emblem">
+        <img class="professor-mark" src="/assets/marca/fenix-app.png?v=2" width="124" height="124" alt="">
+        <% if (enhanced) { %>
+          <img class="professor-portrait" width="256" height="256" alt="Sua foto de perfil" decoding="async">
+        <% } %>
+      </div>
+      <div class="professor-institution-copy">
+        <h2 id="professor-institution-title">O próximo passo começa aqui.</h2>
+        <p>O Avali apoia a formação de bolsistas e o acompanhamento das audições internas da Fênix.</p>
+      </div>
+    </aside>
+
+    <section class="professor-access" aria-labelledby="professor-login-title">
+      <p class="professor-wordmark" aria-label="Avali">avali<span aria-hidden="true">.</span></p>
+      <h1 id="professor-login-title">Portal do professor</h1>
+      <p class="professor-intro">Entre para acessar suas turmas e avaliações.</p>
+      <% if (notice && !savedName) { %>
+        <p class="professor-notice" role="status"><%= notice %></p>
+      <% } %>
+
+      <div id="login-app">
+        <form method="post" action="/login" class="professor-form" id="loginForm">
+          <div class="professor-field">
+            <label for="nameInput">Nome completo</label>
+            <input id="nameInput" name="name" value="<%= savedName || sessionName %>" type="text" autocomplete="username" autocapitalize="words" maxlength="200" minlength="2" required<% if (notice && savedName) { %> aria-describedby="professor-login-error"<% } %>>
+          </div>
+          <div class="professor-field">
+            <label for="passwordInput">Senha de acesso</label>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password" maxlength="128" required<% if (notice && savedName) { %> aria-describedby="professor-login-error"<% } %>>
+          </div>
+          <p class="professor-error" id="professor-login-error" role="alert"><%= savedName ? notice : '' %></p>
+          <button type="submit" class="professor-submit" id="loginBtn">Acessar minha área <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+
+      <nav aria-label="Outras opções de acesso" class="professor-access-links">
+        <a href="/avaliacao/esqueci-senha" id="forgotLink">Esqueci minha senha</a>
+        <a href="/admin" class="professor-admin-link">Acesso administrativo</a>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="professor-footer">
+    <span>© <%= new Date().getFullYear() %> Centro de Danças Fênix</span>
+    <a href="https://www.instagram.com/ohbeggar_" target="_blank" rel="noopener noreferrer">Powered by @Ohbeggar</a>
+  </footer>
+
+  <% if (enhanced) { %>
+    <script id="login-data" type="application/json"><%- safeJson({ message: savedName ? notice : '', webauthn: passkeys }) %></script>
+    <script src="/webauthn.js?v=2"></script>
+    <script type="module" src="/app-svelte/login.js?v=professor-portal5"></script>
+  <% } %>
+</body>
+</html>

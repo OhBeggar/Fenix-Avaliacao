@@ -1,6 +1,7 @@
+const optionalCriteria = ['presenca_auxilios', 'comprometimento_eventos'];
+
 const commonCriteria = [
-    'presenca_auxilios',
-    'comprometimento_eventos',
+    ...optionalCriteria,
     'abraco_postura',
     'equilibrio',
     'passos',
@@ -18,7 +19,9 @@ function getCriteriaFor(gender) {
 }
 
 module.exports = {
+    FIRST_ACCESS_CODE_MINUTES: 5,
     commonCriteria,
+    optionalCriteria,
     maleCriteria,
     femaleCriteria,
     getCriteriaFor,

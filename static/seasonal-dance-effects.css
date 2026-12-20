@@ -1,0 +1,296 @@
+/* Fênix · efeitos sazonais — CSS puro.
+   Tudo parte de .hero-seasonal[data-season="…"]; o claro/escuro vem de [data-theme] no <html>. */
+
+/* @bloco base */
+.hero-seasonal { position: relative; isolation: isolate; overflow: clip; }
+.hero-seasonal > .hero-inner { position: relative; z-index: 1; }
+
+/* Tela onde o JS desenha as partículas. Nunca captura cliques. */
+.season-fx {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.season-fx[data-layer="front"] { z-index: 2; }
+
+/* Enfeites em HTML criados pelo JS */
+.season-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.hero-image > .season-decor { z-index: 2; }
+
+/* Sem movimento: quem pediu menos animação no sistema, ou data-season-motion="off" */
+.hero-seasonal[data-season-motion="off"] :is(.season-decor, .season-decor *, h1 em) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-seasonal :is(.season-decor, .season-decor *, h1 em) { animation: none !important; }
+}
+
+/* @bloco natal */
+.hero-seasonal[data-season="natal"] {
+  --season-accent: #365b49;
+  --season-shine: #c79c68;
+  background:
+    radial-gradient(ellipse at 84% 10%, #f3d5986b, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #7fae9660, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #e8a3973d, transparent 33%);
+}
+[data-theme="dark"] .hero-seasonal[data-season="natal"] {
+  --season-accent: #f5d2a0;
+  --season-shine: #fff6e0;
+  background:
+    radial-gradient(ellipse at 84% 10%, #88733d4f, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #31785e66, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #742f373e, transparent 33%);
+}
+
+/* Brilho dourado que passa pela frase em destaque */
+.hero-seasonal[data-season="natal"] h1 em {
+  padding-right: .08em;
+  color: transparent;
+  background: linear-gradient(100deg, var(--season-accent) 0 42%, var(--season-shine) 50%, var(--season-accent) 58% 100%) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: season-shine 7s ease-in-out infinite;
+}
+@keyframes season-shine {
+  0%, 55% { background-position: 100% 0; }
+  85%, 100% { background-position: 0 0; }
+}
+
+/* Neve acumulada na borda de cima da foto */
+.hero-seasonal[data-season="natal"] .season-snowcap {
+  position: absolute; left: -8px; right: -8px; top: -9px; height: 30px;
+  border-radius: 10px 10px 0 0;
+  background:
+    radial-gradient(ellipse 17px 13px at 50% 0, #fff 97%, transparent) 0 12px / 34px 16px repeat-x,
+    radial-gradient(ellipse 12px 9px at 50% 0, #fff 97%, transparent) 11px 12px / 46px 12px repeat-x,
+    linear-gradient(#fff, #fff) 0 0 / 100% 13px no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(40 70 60 / 30%));
+}
+
+/* @bloco ano-novo */
+.hero-seasonal[data-season="ano-novo"] {
+  --season-accent: #745326;
+  --season-shine: #d9a84e;
+  background:
+    radial-gradient(ellipse at 84% 10%, #ddd9f07a, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #9fb4d460, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #edc88d55, transparent 33%);
+}
+[data-theme="dark"] .hero-seasonal[data-season="ano-novo"] {
+  --season-accent: #f2d7a4;
+  --season-shine: #fffaf0;
+  background:
+    radial-gradient(ellipse at 84% 10%, #594e875f, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #344d8e78, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #80562948, transparent 33%);
+}
+
+/* Frase em destaque como folha de ouro, com o reflexo indo e voltando */
+.hero-seasonal[data-season="ano-novo"] h1 em {
+  padding-right: .08em;
+  color: transparent;
+  background: linear-gradient(110deg, var(--season-accent), var(--season-shine) 30%, var(--season-accent) 55%, var(--season-shine) 80%, var(--season-accent)) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: season-foil 6s ease-in-out infinite alternate;
+}
+@keyframes season-foil { to { background-position: 100% 0; } }
+
+/* O ano que chega, grande e só no contorno, atrás do texto */
+.hero-seasonal[data-season="ano-novo"] .season-year {
+  position: absolute; left: -.04em; bottom: -.17em;
+  font: 600 clamp(150px, 25vw, 360px) / .8 var(--serif, Georgia, serif);
+  letter-spacing: -.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--season-accent) 30%, transparent);
+  animation: season-year-in 1.8s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes season-year-in { from { opacity: 0; transform: translateY(8%); } }
+
+/* @bloco carnaval */
+.hero-seasonal[data-season="carnaval"] {
+  --season-accent: #843473;
+  --season-beam-1: #e7a43f55;
+  --season-beam-2: #c26bbd4f;
+  --season-grad: linear-gradient(95deg, #c2327a, #d97b16 50%, #17877a);
+  background:
+    radial-gradient(ellipse at 84% 10%, #e6add047, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #85cab540, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #edbe6c38, transparent 33%);
+}
+[data-theme="dark"] .hero-seasonal[data-season="carnaval"] {
+  --season-accent: #efafd9;
+  --season-beam-1: #f8b7546e;
+  --season-beam-2: #e698e275;
+  --season-grad: linear-gradient(95deg, #ff8fc4, #ffc163 50%, #6fe0cf);
+  background:
+    radial-gradient(ellipse at 84% 10%, #a4519952, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #2c7b6b4a, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #8c542139, transparent 33%);
+}
+
+/* Frase em destaque nas cores do bloco */
+.hero-seasonal[data-season="carnaval"] h1 em {
+  padding-right: .08em;
+  color: transparent;
+  background: var(--season-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Dois canhões de luz varrendo o fundo */
+.hero-seasonal[data-season="carnaval"] .season-beam {
+  position: absolute; bottom: -12%; width: 36%; height: 135%;
+  transform-origin: 50% 100%;
+  clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+  filter: blur(6px);
+  animation: season-beam 9s ease-in-out infinite alternate;
+}
+.hero-seasonal[data-season="carnaval"] .season-beam-1 {
+  left: 44%;
+  background: linear-gradient(0deg, var(--season-beam-1), transparent 85%);
+}
+.hero-seasonal[data-season="carnaval"] .season-beam-2 {
+  left: 63%;
+  background: linear-gradient(0deg, var(--season-beam-2), transparent 85%);
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+@keyframes season-beam {
+  from { transform: rotate(-17deg); }
+  to { transform: rotate(15deg); }
+}
+
+/* @bloco sao-joao */
+.hero-seasonal[data-season="sao-joao"] {
+  --season-accent: #9a3e2a;
+  --season-cord: #7b4932;
+  background:
+    radial-gradient(ellipse at 84% 10%, #f2b65b72, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #7bbab048, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #e6ab6a55, transparent 33%);
+}
+[data-theme="dark"] .hero-seasonal[data-season="sao-joao"] {
+  --season-accent: #ffb383;
+  --season-cord: #e4b57f;
+  background:
+    radial-gradient(ellipse at 84% 10%, #a45a315d, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #37837043, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #a261303a, transparent 33%);
+}
+
+/* Varal de bandeirinhas: o cordão é um SVG, cada bandeira balança no seu tempo */
+.hero-seasonal[data-season="sao-joao"] .season-bunting {
+  --drop: 54px;
+  position: absolute; left: -2%; right: -2%; top: 0; height: var(--drop);
+}
+.hero-seasonal[data-season="sao-joao"] .season-bunting-2 {
+  --drop: 34px;
+  left: 30%; right: -6%; top: 8px;
+  opacity: .8;
+}
+.hero-seasonal[data-season="sao-joao"] .season-bunting svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+}
+.hero-seasonal[data-season="sao-joao"] .season-bunting path {
+  fill: none; stroke: var(--season-cord); stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.hero-seasonal[data-season="sao-joao"] .season-bunting i {
+  position: absolute; left: var(--x); top: calc(var(--sag) * var(--drop));
+  width: 22px; height: 30px; margin-left: -11px;
+  background: #d8452f;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  transform-origin: 50% 0;
+  animation: season-flag 3.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -.37s);
+}
+.hero-seasonal[data-season="sao-joao"] .season-bunting i:nth-child(5n + 2) { background: #f2b632; }
+.hero-seasonal[data-season="sao-joao"] .season-bunting i:nth-child(5n + 3) { background: #2f9c8a; }
+.hero-seasonal[data-season="sao-joao"] .season-bunting i:nth-child(5n + 4) { background: #3f6fb5; }
+.hero-seasonal[data-season="sao-joao"] .season-bunting i:nth-child(5n + 5) { background: #e9772b; }
+@keyframes season-flag {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(6deg); }
+}
+
+/* Clarão da fogueira no canto de baixo */
+.hero-seasonal[data-season="sao-joao"] .season-fogueira {
+  position: absolute; left: -12%; bottom: -34%; width: 62%; height: 78%;
+  background: radial-gradient(closest-side, rgb(255 140 40 / 34%), transparent);
+  animation: season-flicker 2.3s ease-in-out infinite alternate;
+}
+@keyframes season-flicker {
+  0% { opacity: .7; transform: scale(.96); }
+  40% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: .82; transform: scale(1); }
+}
+
+/* Balão junino subindo devagar */
+.hero-seasonal[data-season="sao-joao"] .season-balao {
+  position: absolute; left: 41%; top: 26%; width: 34px;
+  filter: drop-shadow(0 0 10px rgb(255 190 90 / 55%));
+  animation: season-balao 16s ease-in-out infinite;
+}
+@keyframes season-balao {
+  0% { transform: translate(-30px, 120px) rotate(-5deg); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translate(14px, -10px) rotate(5deg); }
+  88% { opacity: 1; }
+  100% { transform: translate(-12px, -150px) rotate(-4deg); opacity: 0; }
+}
+
+/* @bloco dia-dos-namorados */
+.hero-seasonal[data-season="dia-dos-namorados"] {
+  --season-accent: #963650;
+  --season-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10C50 2 92 14 142 8s104-6 155 1' fill='none' stroke='%23c9486e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(ellipse at 84% 10%, #e69bb073, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #ecc6a060, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #f0b4c44d, transparent 33%);
+}
+[data-theme="dark"] .hero-seasonal[data-season="dia-dos-namorados"] {
+  --season-accent: #f4acc5;
+  --season-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10C50 2 92 14 142 8s104-6 155 1' fill='none' stroke='%23f4acc5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(ellipse at 84% 10%, #8537558c, transparent 52%),
+    radial-gradient(ellipse at 72% 104%, #7a4a3a55, transparent 48%),
+    radial-gradient(ellipse at 0% 94%, #783b6055, transparent 33%);
+}
+
+/* Sublinhado "à mão" que se desenha sob a frase em destaque */
+.hero-seasonal[data-season="dia-dos-namorados"] h1 em {
+  padding-bottom: .1em;
+  background: var(--season-line) 0 100% / 100% .2em no-repeat;
+  animation: season-underline 1.3s .5s cubic-bezier(.3, .7, .2, 1) backwards;
+}
+@keyframes season-underline { from { background-size: 0% .2em; } }
+
+/* Moldura da foto pulsando em dois tempos, como batida de coração */
+.hero-seasonal[data-season="dia-dos-namorados"] .season-pulse {
+  position: absolute; inset: 0;
+  border: 2px solid var(--season-accent);
+  opacity: 0;
+  animation: season-pulse 2.6s ease-out infinite;
+}
+.hero-seasonal[data-season="dia-dos-namorados"] .season-pulse-2 { animation-delay: .32s; }
+@keyframes season-pulse {
+  0% { opacity: .6; transform: scale(1); }
+  45%, 100% { opacity: 0; transform: scale(1.07); }
+}
+
+/* Adaptadores para a página de apresentação da audição interna. */
+.journey-hero.hero-seasonal[data-season] { background-color: var(--journey-curtain); }
+.journey-hero.hero-seasonal > .season-fx { z-index: 0; }
+.journey-hero.hero-seasonal > .season-fx[data-layer="front"] { z-index: 2; }
+.journey-hero.hero-seasonal .journey-hero-copy { position: relative; z-index: 3; }
+.journey-hero.hero-seasonal .journey-hero-photo { position: relative; z-index: 1; }
+.journey-hero.hero-seasonal .journey-hero-photo > .season-decor { z-index: 2; }
+.journey-hero.hero-seasonal:is([data-season="natal"], [data-season="ano-novo"], [data-season="carnaval"], [data-season="sao-joao"], [data-season="dia-dos-namorados"]) .journey-season-effects { display: none; }
+.journey-hero.hero-seasonal[data-season="natal"] { --season-accent: #f5d2a0; --season-shine: #fff6e0; }
+.journey-hero.hero-seasonal[data-season="ano-novo"] { --season-accent: #f2d7a4; --season-shine: #fffaf0; }
+.journey-hero.hero-seasonal[data-season="carnaval"] { --season-accent: #efafd9; --season-beam-1: #f8b7546e; --season-beam-2: #e698e275; --season-grad: linear-gradient(95deg, #ff8fc4, #ffc163 50%, #6fe0cf); }
+.journey-hero.hero-seasonal[data-season="sao-joao"] { --season-accent: #ffb383; --season-cord: #e4b57f; }
+.journey-hero.hero-seasonal[data-season="dia-dos-namorados"] { --season-accent: #f4acc5; --season-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10C50 2 92 14 142 8s104-6 155 1' fill='none' stroke='%23f4acc5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.topo-hero.hero-seasonal > :not(.season-fx), .topo-hero.hero-seasonal .topo-photo > .season-decor { position: relative; z-index: 1; }

@@ -1,74 +1,131 @@
 /* ===== TEMA CLARO / ESCURO ===== */
-:root {
-  --bg: #f8fafc;
-  --panel: #ffffff;
-  --ink: #0f172a;
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --accent: #0d9488;
-  --accent-light: #f0fdfa;
-  --accent-dark: #0f766e;
-  --primary: #4f46e5;
-  --primary-light: #eef2ff;
-  --success: #059669;
-  --success-light: #d1fae5;
-  --danger: #dc2626;
-  --danger-light: #fef2f2;
-  --warning: #d97706;
-  --warning-light: #fef3c7;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-md: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  --radius: 12px;
-  --radius-lg: 16px;
+html:not([data-theme="dark"]) img[src^="/assets/marca/fenix-app.png"] {
+  filter: brightness(.76);
+}
 
-  /* Checkbox & Ring Helpers */
-  --bubble-color: var(--primary, #7d2ae8);
-  --checkbox-accent: #212fab;
-  --focus-ring: rgba(79, 70, 229, 0.25);
+:root {
+  /* Identidade Fenix — tema claro (papel) */
+  --bg: #fbf6f0;
+  --surface: #ffffff;
+  --surface-2: #f6ede5;
+  --panel: #ffffff;
+  --ink: #2a1614;
+  --text: #2a1614;
+  --muted: #7b6a63;
+  --text-muted: #7b6a63;
+  --line: #e8dcd1;
+  --border: #e8dcd1;
+  --border-soft: #f0e7de;
+
+  --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+  --crimson: #4a0e0e;
+  --gold: #d8a679;
+  --gold-soft: #efcba4;
+
+  --accent: #c43e52;
+  --accent-hover: #8e2436;
+  --accent-light: #fbeaec;
+  --accent-dark: #8e2436;
+  --primary: #c43e52;
+  --primary-hover: #8e2436;
+  --primary-light: #fbeaec;
+  --primary-dark: #8e2436;
+
+  --success: #2f7d5c;
+  --success-light: #e4f2ea;
+  --danger: #c0303f;
+  --danger-light: #fbe7e9;
+  --warning: #a8712a;
+  --warning-light: #faf0e0;
+
+  --font-ui: "Jost", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-script: "Pinyon Script", "Snell Roundhand", cursive;
+  --font-mono: "SF Mono", ui-monospace, Consolas, monospace;
+
+  --shadow-sm: 0 1px 2px rgb(42 22 20 / 0.06);
+  --shadow: 0 4px 6px -1px rgb(42 22 20 / 0.10);
+  --shadow-md: 0 10px 15px -3px rgb(42 22 20 / 0.10);
+  --shadow-lg: 0 20px 25px -5px rgb(42 22 20 / 0.12);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --bubble-color: var(--primary);
+  --checkbox-accent: #c43e52;
+  --focus-ring: rgba(196, 62, 82, 0.25);
 }
 
 html[data-theme="dark"],
 [data-theme="dark"],
 body.dark,
 html.dark {
-  --bg: #000000;           /* preto puro OLED */
-  --surface: #0a0a0a;
-  --surface-2: #111111;
-  --panel: #0a0a0a;
-  --ink: #f5f0eb;
-  --text: #f5f0eb;
-  --muted: #a89f98;
-  --text-muted: #a89f98;
-  --line: rgba(255, 255, 255, 0.08);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-soft: rgba(255, 255, 255, 0.06);
-  --accent: #c43c3c;
-  --accent-hover: #e04a4a;
-  --accent-light: #2a0c0c;
-  --accent-dark: #e04a4a;
-  --primary: #c43c3c;
-  --primary-light: #2a0c0c;
-  --success: #34d399;
-  --success-light: #064e3b;
-  --danger: #f87171;
-  --danger-light: #7f1d1d;
-  --warning: #fbbf24;
-  --warning-light: #78350f;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.6);
+  /* Identidade Fenix — tema escuro (palco) */
+  --bg: #120c0c;
+  --surface: #1a1212;
+  --surface-2: #241819;
+  --panel: #1a1212;
+  --ink: #f3e5d8;
+  --text: #f3e5d8;
+  --muted: #bcaea3;
+  --text-muted: #bcaea3;
+  --line: rgba(243, 229, 216, 0.12);
+  --border: rgba(243, 229, 216, 0.12);
+  --border-soft: rgba(243, 229, 216, 0.07);
 
-  --checkbox-accent: #c43c3c;
-  --focus-ring: rgba(196, 60, 60, 0.35);
+  --rose: #fa919d;
+    --coral: #c43e52;
+    --coral-deep: #8e2436;
+  --crimson: #4a0e0e;
+  --gold: #d8a679;
+  --gold-soft: #efcba4;
+
+  --accent: #fa919d;
+  --accent-hover: #ffb3bc;
+  --accent-light: #2a1517;
+  --accent-dark: #c43e52;
+  --primary: #c43e52;
+  --primary-hover: #8e2436;
+  --primary-light: #2a1517;
+  --primary-dark: #8e2436;
+
+  --success: #6fbf97;
+  --success-light: #14372a;
+  --danger: #e8636b;
+  --danger-light: #3a1216;
+  --warning: #e0a85c;
+  --warning-light: #3a2a10;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.65);
+
+  --checkbox-accent: #c43e52;
+  --focus-ring: rgba(250, 145, 157, 0.35);
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background-color 1.2s ease, color 1.2s ease;
 }
+
+/* Atmosfera da marca: refletor quente de palco, bem discreto. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(110% 70% at 50% -10%, rgba(250, 145, 157, .10) 0%, transparent 60%),
+    radial-gradient(70% 50% at 90% 100%, rgba(216, 166, 121, .07) 0%, transparent 62%);
+}
+body > * { position: relative; z-index: 1; }
 
 /* ===== SWITCH FLUTUANTE ===== */
 .theme-switch-floating {
@@ -106,7 +163,7 @@ body {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: #2196f3;
+  background-color: var(--gold);
   transition: 0.4s;
   z-index: 0;
   overflow: hidden;
@@ -118,27 +175,27 @@ body {
   width: 26px;
   left: 4px;
   bottom: 4px;
-  background-color: yellow;
+  background-color: var(--gold-soft);
   transition: 0.4s;
 }
 
 .theme-switch-input:checked + .slider {
-  background-color: #000000;
+  background-color: var(--ink);
 }
 
 .theme-switch-input:focus-visible + .slider {
-  box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.45);
+  box-shadow: 0 0 0 3px rgba(250, 145, 157, 0.45);
 }
 
 .theme-switch-input:checked + .slider .sun-moon {
   transform: translateX(26px);
-  background-color: #f8fafc;
+  background-color: var(--bone, #f3e5d8);
 }
 
 .theme-switch .moon-dot {
   opacity: 0;
   transition: 0.4s;
-  fill: #64748b;
+  fill: #7b6a63;
 }
 
 .theme-switch-input:checked + .slider .sun-moon .moon-dot {
@@ -315,4 +372,35 @@ body {
         animation: none;
         background-image: none;
     }
+}
+
+
+/* TITULOS DISPLAY -------------------------------------------------- */
+/* Nas telas de acesso o titulo assume a fonte display da marca. */
+.login-card h1,
+.container h1,
+.login-panel h1,
+.auth-card h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.4vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -.01em;
+}
+
+/* Rotulo superior: versalete espacado, como na landing. */
+.login-card .eyebrow,
+.container .eyebrow {
+  color: var(--gold);
+  letter-spacing: .3em;
+  font-size: .68rem;
+}
+
+/* CODIGO EM TEMA ESCURO --------------------------------------------- */
+/* Era vermelho sobre vermelho: agora dourado sobre fundo fumê. */
+[data-theme="dark"] code,
+body.dark code {
+  color: var(--gold-soft);
+  background: rgba(250, 145, 157, .10);
+  border: 1px solid rgba(250, 145, 157, .18);
 }

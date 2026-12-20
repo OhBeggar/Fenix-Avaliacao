@@ -1,0 +1,98 @@
+.schedule-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.schedule-table-scroll:focus-visible { outline-offset: -3px; }
+
+@media (min-width: 640px) and (max-height: 520px) {
+  .public-foldable :is(.event-agenda, .gallery-page, .schedule-page),
+  .site-event-page.public-foldable > .section { padding-block-start: 20px; }
+
+  .site-event-page.public-foldable .site-event-detail { margin-top: 20px; }
+  .recruitment-page.public-foldable .hero-copy { padding-block: 28px; }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .public-foldable {
+    --public-pane-width: env(viewport-segment-width 0 0, 100vw);
+    --public-pane-inset: clamp(12px, calc(var(--public-pane-width) * .055), 24px);
+    --wrap: calc(var(--public-pane-width) - 2 * var(--public-pane-inset));
+  }
+
+  .public-foldable :is(.site-header .header-inner, .schedule-page, .gallery-page, .event-agenda),
+  .site-event-page.public-foldable > .section,
+  .recruitment-page.public-foldable :is(.site-header, .hero-copy, .content, footer) {
+    width: var(--wrap);
+    margin-inline: var(--public-pane-inset) auto;
+  }
+
+  .public-foldable :is(.site-header .header-inner, .site-header .header-tools, .gallery-nav, .event-agenda-nav) { gap: 8px; }
+
+  .public-foldable :is(.schedule-title, .gallery-heading, .event-agenda-title, .site-event-detail) h1 {
+    font-size: clamp(32px, calc(var(--public-pane-width) * .085), 48px);
+    overflow-wrap: anywhere;
+  }
+
+  .public-foldable .schedule-page .filters { grid-template-columns: minmax(0, 1fr); }
+  .public-foldable .schedule-page .status-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .public-foldable .schedule-page .status-options button { overflow-wrap: anywhere; }
+  .public-foldable .schedule-table-scroll table { min-width: 36rem; }
+
+  .public-foldable :is(.gallery-albums, .gallery-photos) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .public-foldable :is(.agenda-event.has-poster, .site-event-detail) { grid-template-columns: minmax(0, 1fr); }
+  .public-foldable .agenda-event-poster { max-height: 220px; border-radius: 0 0 8px 8px; }
+  .site-event-page.public-foldable > .section { padding-block-start: 32px; }
+
+  .recruitment-page.public-foldable .site-header { padding-inline: 0; }
+  .recruitment-page.public-foldable :is(.content, .hero-copy) { padding-inline: 0; }
+  .recruitment-page.public-foldable .hero h1 { font-size: clamp(36px, calc(var(--public-pane-width) * .12), 64px); }
+  .recruitment-page.public-foldable :is(.has-form, .fields, .days) { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (vertical-viewport-segments: 2) {
+  .public-foldable .gallery-page {
+    --gallery-hinge-end: env(viewport-segment-top 0 1);
+    padding-block-start: 0;
+  }
+  .public-foldable .gallery-heading {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    min-block-size: max(0px, calc(var(--gallery-hinge-end) - var(--site-header-height)));
+    margin-block-end: 12px;
+    padding-block: 20px;
+  }
+  .public-foldable .event-agenda { padding-block-start: 16px; }
+  .public-foldable .event-agenda-title { margin-block-end: 12px; }
+  .public-foldable .event-agenda-title h1 { font-size: clamp(2rem, 5vw, 3.25rem); }
+  .public-foldable .agenda-event-copy { padding-block: 12px; }
+  .public-foldable .agenda-event h2 { font-size: clamp(1.35rem, 2.8vw, 1.7rem); }
+}
+
+@media (horizontal-viewport-segments: 2), (vertical-viewport-segments: 2) {
+  .public-foldable .gallery-viewer {
+    --gallery-pane-height: env(viewport-segment-height 0 0, 100dvh);
+    --gallery-pane-width: env(viewport-segment-width 0 0, 100vw);
+    position: fixed;
+    inset: env(viewport-segment-top 0 0, 0px)
+      calc(100% - env(viewport-segment-right 0 0, 100vw))
+      calc(100% - env(viewport-segment-bottom 0 0, 100dvh))
+      env(viewport-segment-left 0 0, 0px);
+    width: min(1020px, calc(var(--gallery-pane-width) - 24px));
+    max-height: calc(var(--gallery-pane-height) - 24px);
+    margin: auto;
+  }
+
+  .public-foldable .gallery-viewer img { max-height: max(48px, calc(var(--gallery-pane-height) - 152px)); }
+  .public-foldable .gallery-video-frame {
+    min-height: 0;
+    max-height: max(48px, calc(var(--gallery-pane-height) - 122px));
+  }
+}

@@ -12,11 +12,11 @@ Os professores lançam notas em tempo real pelo celular, tablet ou computador. A
 - Landing page institucional
 - Login com nome + senha
 - Login por biometria (digital, rosto ou PIN do celular) depois de ativar no aparelho
-- Troca obrigatória da senha padrão `1532` no primeiro acesso
+- O primeiro acesso começa com a senha 1532. O professor confirma o e-mail com um código enviado pelo sistema e cria a própria senha.
 - Esqueci a senha: nome + e-mail cadastrado → código de 5 dígitos por e-mail (30 min, uso único)
 - Fallback da secretaria: gerar código de reset no admin e enviar manualmente
 - Seleção de turma e acesso à avaliação mediante PIN de sessão
-- Lançamento de notas inteiras de 1 a 10 (ou `X` para item não avaliado), com salvamento sem recarregar a página
+- Lançamento de notas inteiras de 1 a 10, com campo vazio para remover a nota daquele professor e salvamento sem recarregar a página
 - Indicador de avaliadores online (atividade nos últimos 30 min, configurável)
 - Professor responsável pela turma: edita presença (total de aulas x aulas presentes) e ritmos avaliados
 
@@ -28,7 +28,7 @@ Os professores lançam notas em tempo real pelo celular, tablet ou computador. A
 - Resultados ao vivo durante a audição
 - Fechamento de semestre com histórico oficial (snapshot congelado)
 - Exportação em PDF e Excel (resultados ao vivo e histórico)
-- Cadastro de professor com nome, e-mail e senha inicial opcional (`1532` se vazia)
+- Cadastro de professor com e-mail opcional e senha inicial 1532
 - Reset emergencial do admin por e-mail, com sessão temporária de até 6 horas
 - Tema claro/escuro (preto puro OLED) e interface responsiva
 
@@ -39,12 +39,48 @@ Os professores lançam notas em tempo real pelo celular, tablet ou computador. A
 | Tecnologia | Uso |
 |------------|-----|
 | Node.js + Express 5 | Backend |
-| EJS | Templates |
+| Express + Svelte + EJS | Serviços de aplicação em JavaScript e migração progressiva das interfaces para Svelte |
 | SQLite (`node:sqlite`) | Banco de dados |
 | pdf-lib | Geração de PDF |
 | ExcelJS | Geração de Excel |
 | qrcode | QR Code de acesso no terminal ao iniciar |
 | CSS moderno | UI (variáveis, claro/escuro, responsivo) |
+
+### Duas camadas de interface
+
+O Express define as rotas, consulta o SQLite e renderiza os templates em `templates/`.
+Nas telas com Svelte, o EJS entrega o HTML inicial e os dados. O navegador monta
+o componente correspondente. Sem o bundle, o Express usa o template EJS completo
+da tela. Algumas rotas, como `/audicao/` e o formulário público de bolsistas,
+são renderizadas diretamente em EJS.
+
+| Pasta | Conteúdo |
+|-------|----------|
+| `src/` | Banco, serviços, rotas e regras de negócio |
+| `templates/` | Páginas EJS e templates que carregam Svelte |
+| `svelte/` | Código-fonte dos componentes |
+| `static/` | CSS, JavaScript e imagens em `static/assets/` |
+| `static/app-svelte/` e `static/evaluation-svelte/` | Bundles gerados pelo Vite, usados em execução |
+| `tests/` | Testes, incluindo regras de notas, segurança e paridade da interface |
+
+Os testes de paridade ficam em `tests/paridade-camadas.test.js`. Os bundles
+podem ser gerados novamente com `npm run build`.
+
+--------|-----------|------------------|
+| EJS clássico | `templates/*.ejs` | sempre — é o fallback |
+| Svelte | `svelte/pages/*.svelte` | quando o bundle existe em `static/app-svelte/` |
+
+O bundle é gerado por `npm run build:app` (Vite) e fica **fora do versionamento**
+(`.gitignore`); a pasta `svelte/` com o código-fonte é versionada. Sem o bundle,
+o app segue funcionando em cima do EJS — útil para rollback e para testar as
+duas camadas lado a lado.
+
+Direção do projeto: o **Svelte é a verdade**; o EJS é o fallback e deve
+mostrar a mesma página. As duas camadas são mantidas em paridade por:
+
+- `tests/helpers/view-content.js` — `conteudoEfetivo()` devolve a camada que
+  será servida, para que os testes valem nas duas (`npm test` roda 93 testes
+  verdes com e sem o bundle).
 
 ---
 
@@ -60,14 +96,14 @@ Os professores lançam notas em tempo real pelo celular, tablet ou computador. A
 1. Instale as dependências:
 
 ```bash
-npm install
+npm install --include=dev
 ```
 
 2. Crie um arquivo `.env` na raiz (use `.env.example` como base):
 
 ```env
-PORT=5000
-HOST=0.0.0.0
+PORT=5008
+HOST=127.0.0.1
 ADMIN_PASSWORD=troque-esta-senha
 ADMIN_COOKIE_SECRET=troque-este-segredo
 # E-mail administrativo que recebe códigos de emergência
@@ -99,32 +135,42 @@ Com `NODE_ENV=production`, o servidor **não inicia** se `ADMIN_PASSWORD` tiver 
 
 Para Gmail, use uma **senha de app** em `SMTP_PASS`, não a senha normal da conta. Linhas comentadas no `.env` devem começar com `#`.
 
-3. Inicie:
+3. Compile as interfaces e inicie o sistema local:
 
 ```bash
-npm start
+npm run build   # compila as interfaces Svelte
+npm start       # sobe a landing e o sistema em http://localhost:5008
 ```
 
-Acesse `http://localhost:5000`.
+Use um arquivo SQLite de desenvolvimento ao executar uma cópia local.
 
 ---
 
 ## Comandos
 
 ```bash
-npm install    # instala dependências
-npm start      # sobe o servidor
+npm install --include=dev # instala também Vite e o plugin Svelte
+npm run build  # compila as interfaces Svelte
+npm run build:evaluation # compila apenas a avaliação Svelte
+npm run build:app # compila as páginas Svelte do app
+npm start      # sobe o servidor Express na porta 5008 (ou PORT no .env)
 npm test       # testes automatizados (node --test)
 npm run check  # verificação de sintaxe do app.js
 ```
 
-O projeto inclui `ecosystem.config.js` para rodar com PM2.
+Em produção, a tarefa agendada `Avali-PM2` executa `start-pm2.ps1`.
+O PM2 usa `ecosystem.config.js` para executar o Express em `127.0.0.1:5000`,
+e o serviço do Cloudflare Tunnel publica o site. `reiniciar-avali.bat` é
+o atalho de manutenção. O Express serve as páginas a partir de `templates/`
+e `static/`.
 
 ## Autenticação e recuperação de senha
 
 ### Professores
-- Cadastro no admin: **nome + e-mail + senha** (se a senha ficar vazia, usa `1532`).
-- Com senha padrão `1532`, o primeiro login obriga a definir uma nova senha antes de acessar turmas ou avaliações.
+- Cadastre o professor em **Secretaria → Professores**. O e-mail pode ser informado pelo próprio professor no primeiro acesso.
+- O professor entra com o nome e a senha 1532, solicita um código de confirmação por e-mail e cria a senha pessoal após confirmar o código. O código vale por 5 minutos.
+- Quando há um e-mail no cadastro, o sistema envia o código para esse endereço. Sem um endereço prévio, a confirmação comprova o acesso ao e-mail informado no primeiro acesso.
+- A senha inicial deixa de funcionar após a ativação. A biometria continua opcional na tela de turmas. O bloqueio por tentativas de login do professor dura 5 minutos.
 - **Esqueci a senha:** nome + e-mail cadastrado → código de 5 dígitos por e-mail (válido por 30 minutos, uso único).
 - Fallback: a secretaria pode gerar um PIN de reset no painel e enviar manualmente (WhatsApp ou presencialmente).
 
@@ -156,7 +202,7 @@ https://ohbeggar.us.kg
 
 ### Como funciona
 
-1. O Node escuta em `HOST=0.0.0.0` e `PORT=5000` (ou a porta definida no `.env`).
+1. No repositório de produção, o Node escuta em `HOST=127.0.0.1` e `PORT=5000`.
 2. O `cloudflared` cria o túnel e publica a aplicação na internet com HTTPS.
 3. Secretaria e professores acessam pelo domínio, sem precisar de IP local nem arquivo `hosts`.
 
@@ -168,9 +214,13 @@ Se quiser que a URL pública apareça no terminal e no QR Code ao iniciar, defin
 - Não versionar credenciais do tunnel nem o `.env`.
 - Usar senha de admin forte e repositório privado.
 
-### Acesso local (opcional)
+### Confirmação do PIN após mudança de sessão
 
-Em rede isolada, ainda é possível usar `http://IP-DA-MAQUINA:5000`.
+Se a sessão mudar enquanto a lista de turmas estiver aberta, a confirmação do PIN pede que a página seja atualizada. O servidor continua rejeitando o token desatualizado.
+
+### Acesso local de desenvolvimento
+
+Para desenvolvimento, use `http://127.0.0.1:5008`. Em produção, acesse pelo domínio HTTPS.
 Nome tipo `fenix.local` é opcional e só necessário se não houver internet/túnel.
 
 ---
@@ -215,7 +265,7 @@ Nome tipo `fenix.local` é opcional e só necessário se não houver internet/t�
 | **2** | 30% | Deslocamento (cavalheiro) ou Floreio (dama) · Abraço e postura · Equilíbrio |
 | **3** | 60% | Passos · Ritmo · Corpo do ritmo · Condução · Musicalidade |
 
-- Notas inteiras de **1 a 10**, ou **X** para item não avaliado (não entra na média; não conta como zero).
+- Notas inteiras de **1 a 10**. Campo vazio remove a nota daquele professor; se nenhum professor avaliar o critério, ele aparece como `-` e entra como zero no cálculo.
 - **Nota final** = `(média do peso 1 × 0,1) + (média do peso 2 × 0,3) + (média do peso 3 × 0,6)`, na escala de 0 a 10.
 - **Aprovação:** nota final **≥ 7,0** **e** maioria simples dos avaliadores ativos aprovando (mais da metade; empate reprova).
 - Aprovados sobem uma patente no fechamento oficial (Bolsista → Auxiliar → Assistente → Monitor → Professor).
@@ -257,7 +307,7 @@ Depois de entrar com nome e senha, o professor recebe um aviso único "Entrar ma
 | **Turmas** | Criar turma, vincular alunos, página da turma |
 | **Histórico** | Avaliações fechadas com links de PDF/Excel |
 
-- **Remover do sistema** (aba Alunos): exclusão definitiva.
+- **Remover do sistema** (aba Alunos): exclui o cadastro ativo. Os resultados oficiais arquivados são preservados sem prazo de expiração. A Secretaria pode consultar, exportar ou excluir manualmente um registro após confirmação.
 - **Desvincular** (página da turma): apenas tira o aluno da turma.
 - No cadastro em lote, cada linha é um nome. Um prefixo `M ` ou `F ` define o gênero daquela linha.
 
@@ -311,7 +361,7 @@ Recomendações: senha de admin forte e única, repositório **privado** no GitH
 
 **Fênix Dança de Salão**
 Instagram: [@centrodedancasfenix](https://instagram.com/centrodedancasfenix)
-Prédio da Livraria Pain — 2º piso
+Prédio da Livraria Paim — 2º piso
 Rua Rio Grande do Sul, 182 — Centro
 Rio Branco – Acre
 

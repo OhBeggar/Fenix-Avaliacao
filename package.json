@@ -1,24 +1,41 @@
 {
   "name": "avali",
-  "version": "1.0.0",
+  "version": "1.1.3",
   "description": "Sistema web para avaliacao de bolsistas e exportacao de resultados em PDF.",
   "main": "app.js",
   "scripts": {
+    "build": "npm run build:evaluation && npm run build:app && npm run build:offline",
+    "build:evaluation": "vite build --config vite.evaluation.config.mjs",
+    "build:app": "vite build --config vite.app.config.mjs",
+    "build:offline": "vite build --config vite.offline.config.mjs",
     "start": "node app.js",
     "check": "node --check app.js",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@simplewebauthn/server": "^14.0.2",
     "cookie-parser": "^1.4.7",
     "ejs": "^4.0.1",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
+    "jsqr": "1.4.0",
+    "jszip": "3.10.2",
     "nodemailer": "^10.0.16",
     "pdf-lib": "^1.17.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "svelte": "^5.57.3"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "vite": "^8.3.5"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   }
 }

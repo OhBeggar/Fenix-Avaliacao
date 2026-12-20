@@ -1,0 +1,167 @@
+/* =====================================================================
+   Fenix — efeitos de rolagem.
+
+   Folha compartilhada pela landing e pela pagina de audicao interna.
+   O motor (static/efeitos.js) e sem dependencias: IntersectionObserver +
+   requestAnimationFrame, como na pagina de referencia.
+
+   A revelacao so acontece quando o navegador pede movimento: a classe
+   .efeitos-ativos e posta no <html> por um script no <head>, e o <noscript>
+   de cada pagina devolve a visibilidade normal caso o JavaScript falhe.
+   ===================================================================== */
+
+/* ------------------------------------------------------------- revelacao */
+
+.efeitos-ativos .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    /* A animacao de entrada da secao cede lugar ao revelacao da rolagem. */
+    animation: none;
+    transition:
+        opacity .42s cubic-bezier(.2, .7, .2, 1),
+        transform .46s cubic-bezier(.2, .7, .2, 1);
+    transition-delay: var(--d, 0ms);
+}
+
+.efeitos-ativos .reveal.in-view {
+    opacity: 1;
+    transform: none;
+    animation: none;
+}
+
+/* --------------------------------------------------------- contadores */
+
+.contador {
+    font-variant-numeric: tabular-nums;
+}
+
+.heritage .contador { min-inline-size: 2ch; }
+
+/* -------------------------------------------------- barra de progresso */
+
+.barra-progresso {
+    position: relative;
+    height: 3px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--accent, #a51f3d) 16%, transparent);
+}
+
+header > .barra-progresso[data-progresso] {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+}
+
+.barra-progresso > span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--accent, #a51f3d), var(--gold, #c79c68));
+    transition: transform .18s linear;
+}
+
+/* ------------------------------------- progresso da avaliacao */
+/* Na tela de audicao a barra mostra quantas notas o professor ja lancou. */
+
+.auditoria-progresso {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0 12px;
+}
+
+.auditoria-progresso .barra-progresso {
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: 99px;
+}
+
+.auditoria-progresso-texto {
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: .72rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted, #6f635e);
+    white-space: nowrap;
+}
+
+.auditoria-progresso-texto strong {
+    color: var(--accent, #a51f3d);
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .auditoria-progresso-texto { color: #cbbdb4; }
+[data-theme="dark"] .auditoria-progresso-texto strong { color: var(--accent, #e58a9c); }
+
+@media (max-width: 560px) {
+    .auditoria-progresso { flex-direction: column; align-items: stretch; gap: 6px; }
+    .auditoria-progresso-texto { text-align: right; }
+}
+
+/* --------------------------------------------- acento por secao */
+/* As secoes que tem cor propria assumem o acento enquanto estao em tela;
+   as outras herdam o acento da celebracao do calendario. */
+
+:root[data-tema="galeria"] { --accent: #9a6a34; }
+:root[data-theme="dark"][data-tema="galeria"] { --accent: #e0b083; }
+
+:root[data-tema="palco"] { --accent: #a51f3d; }
+:root[data-theme="dark"][data-tema="palco"] { --accent: #e58a9c; }
+
+:root[data-tema="trilha"] { --accent: #8e2436; }
+:root[data-theme="dark"][data-tema="trilha"] { --accent: #efa3b2; }
+
+:root[data-tema="contato"] { --accent: #a51f3d; }
+:root[data-theme="dark"][data-tema="contato"] { --accent: #e58a9c; }
+
+/* ------------------------------------------------- acento por estacao */
+/* O acento da pagina segue a-data da celebracao. As cores vem das que o
+   proprio hero usa por estacao (svelte/pages/LandingPage.svelte). */
+
+:root[data-estacao="carnaval"] { --accent: #843473; }
+:root[data-theme="dark"][data-estacao="carnaval"] { --accent: #efafd9; }
+
+:root[data-estacao="sao-joao"] { --accent: #9a3e2a; }
+:root[data-theme="dark"][data-estacao="sao-joao"] { --accent: #ffb383; }
+
+:root[data-estacao="natal"] { --accent: #365b49; }
+:root[data-theme="dark"][data-estacao="natal"] { --accent: #f5d2a0; }
+
+:root[data-estacao="ano-novo"] { --accent: #745326; }
+:root[data-theme="dark"][data-estacao="ano-novo"] { --accent: #f2d7a4; }
+
+:root[data-estacao="dia-da-mulher"] { --accent: #554393; }
+:root[data-theme="dark"][data-estacao="dia-da-mulher"] { --accent: #d4b9ff; }
+
+:root[data-estacao="pascoa"] { --accent: #4b6654; }
+:root[data-theme="dark"][data-estacao="pascoa"] { --accent: #c0e0b5; }
+
+:root[data-estacao="dia-dos-namorados"] { --accent: #963650; }
+:root[data-theme="dark"][data-estacao="dia-dos-namorados"] { --accent: #f4acc5; }
+
+:root[data-estacao="dia-dos-pais"] { --accent: #4d6384; }
+:root[data-theme="dark"][data-estacao="dia-dos-pais"] { --accent: #b9d2f0; }
+
+:root[data-estacao="consciencia-negra"] { --accent: #845627; }
+:root[data-theme="dark"][data-estacao="consciencia-negra"] { --accent: #eac394; }
+
+/* O acento troca devagar, como o facho da marca. */
+:root {
+    --accent-transicao: color .8s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .efeitos-ativos .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .barra-progresso > span { transition: none; }
+}

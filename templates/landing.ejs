@@ -3,200 +3,955 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Avaliação Fênix — Centro de Danças Fênix</title>
-    <meta name="description" content="Avaliação Fênix: sistema do Centro de Danças Fênix (Rio Branco, AC) para audições e avaliação de bolsistas.">
-    <meta property="og:title" content="Avaliação Fênix">
-    <meta property="og:site_name" content="Avaliação Fênix">
-    <meta property="og:type" content="website">
+    <title>Centro de Danças Fênix — Dança de Salão em Rio Branco, AC</title>
+    <%- include("partials/public-seo", { title: 'Centro de Danças Fênix — Dança de Salão em Rio Branco, AC', description: ('Há ' + schoolYears + ' anos o') + ' Centro de Danças Fênix oferece aulas de dança de salão em Rio Branco, com doze ritmos e Lady Style. Conheça as aulas, os bailes e as mostras.', seo: publicSeo('/', { image: heroContent.image, imageAlt: heroContent.alt }) }) %>
+    <meta name="theme-color" content="#120C0C">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Avaliação Fênix",
-      "alternateName": ["Sistema de Avaliação Fênix", "Avaliação Centro de Danças Fênix"],
-      "url": "https://ohbeggar.us.kg/"
+      "@type": ["DanceSchool", "LocalBusiness"],
+      "name": "Centro de Danças Fênix",
+      "alternateName": ["Fênix Dança de Salão", "Centro de Danças Fênix (Dança de Salão)"],
+      "description": "Escola de dança de salão em Rio Branco, Acre. Há <%= schoolYears %> anos formando dançarinos.",
+      "url": "<%= publicSeo('/').canonicalUrl %>",
+      "image": "<%= new URL('/assets/marca/fenix-app.png', publicSeo('/').canonicalUrl).href %>",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Rua Rio Grande do Sul, 182 — Centro, 2º piso da Livraria Paim",
+        "addressLocality": "Rio Branco",
+        "addressRegion": "AC",
+        "addressCountry": "BR"
+      },
+      "sameAs": [
+        "https://www.instagram.com/centrodedancasfenix/",
+        "https://www.facebook.com/centrodedancasfenixoficial/",
+        "https://www.youtube.com/c/centrodedancasfenix"
+      ]
     }
     </script>
-    <script>
-    (function () {
-            try {
-                var t = localStorage.getItem('fenix-theme');
-                if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
-                if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      } catch (e) {}
-    })();
-    </script>
-    <link rel="icon" href="/images/fenix-new.png" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/landing.css?v=4">
+    <link rel="icon" href="/assets/marca/fenix-new.png" type="image/png">
+    <link rel="stylesheet" href="/assets/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="/fenix.css?v=10">
+    <link rel="stylesheet" href="/mostras-controls.css?v=2">
+  <%- include('partials/scrollbars') %>
+    <link rel="stylesheet" href="/papel-fosco.css">
+    <link rel="stylesheet" href="/ritmos-faixa.css?v=4">
+  <link rel="stylesheet" href="/fenix-topo.css?v=2">
+  <link rel="stylesheet" href="/fenix-efeitos.css?v=5">
+  <link rel="stylesheet" href="/seasonal-dance-effects.css?v=2">
+  <script src="/seasonal-dance-effects.js?v=2" defer></script>
+  <script>
+    // Liga os efeitos de rolagem antes da primeira pintura.
+    document.documentElement.classList.add('efeitos-ativos');
+    <% if (typeof season !== 'undefined' && season) { %>document.documentElement.dataset.estacao = '<%= season %>';<% } %>
+  </script>
+  <noscript>
+    <style>.reveal { opacity: 1 !important; transform: none !important; }</style>
+  </noscript>
+  <link rel="stylesheet" href="/fenix-controls.css?v=1">
 </head>
-<body>
-    <header class="topnav">
-        <div class="nav-inner">
-            <a class="brand" href="/" aria-label="Fênix Dança de Salão">
-                <img src="/images/fenix-app.png?v=2" alt="" width="36" height="36" class="brand-logo">
-                <span>Fênix Dança de Salão</span>
-            </a>
-            <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" id="menuToggle">☰</button>
-            <nav class="nav-links" id="navLinks" aria-label="Navegação principal">
-                <a href="#audicao">Audição</a>
-                <a href="#como-funciona">Como funciona</a>
-                <a href="#regras">Regras</a>
-                <a href="#sistema">Sistema</a>
-                <a href="/em-breve">Em breve</a>
-            </nav>
+<body id="topo" class="landing-paper">
+
+<a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+<!-- ================= TOPO (conceito) ================= -->
+<header class="topo" id="topnav">
+    <div class="barra-progresso" data-progresso aria-hidden="true"><span></span></div>
+    <div class="topo-inner">
+        <a class="topo-brand" href="/">
+            <img src="/assets/marca/fenix-app.png?v=2" alt="" width="48" height="48">
+            <span><strong>Fênix</strong><small>Centro de Danças</small></span>
+        </a>
+        <button class="topo-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" id="menuToggle">
+            <span></span><span></span><span></span>
+        </button>
+        <nav class="topo-nav" aria-label="Navegação principal">
+            <a href="#estilos">Ritmos</a>
+            <a href="#escola">Aulas</a>
+            <a href="/horarios/">Horários</a>
+            <a href="/eventos/">Eventos</a>
+            <a href="#palco">Mostras</a>
+            <a href="/galeria/">Galeria</a>
+            <a href="/audicao/">Audição interna</a>
+            <a href="#endereco">Onde estamos</a>
+            <a href="/seja-bolsista">Seja um bolsista</a>
+            <a class="topo-cta" href="#endereco">Agendar aula ↗</a>
+        </nav>
+    </div>
+</header>
+
+<div class="topo-menu" id="topoMenu">
+    <a href="#estilos">Ritmos</a>
+    <a href="#escola">Aulas</a>
+    <a href="/horarios/">Horários</a>
+    <a href="/eventos/">Eventos</a>
+    <a href="#palco">Mostras</a>
+    <a href="/galeria/">Galeria</a>
+    <a href="/audicao/">Audição interna</a>
+    <a href="#centro">Vida de centro</a>
+    <a href="#redes">Redes</a>
+    <a href="#endereco">Onde estamos</a>
+    <a href="/seja-bolsista">Seja um bolsista</a>
+    <a class="topo-cta" href="#endereco">Agendar aula ↗</a>
+    <div class="topo-menu-sistema">
+        <a href="/avaliacao">Acessar as salas</a>
+        <a href="/admin/login">Painel da secretaria</a>
+    </div>
+</div>
+
+<main id="conteudo">
+
+    <div class="topo-fundo">
+        <section class="topo-hero<% if (typeof season !== 'undefined' && season) { %> hero-seasonal<% } %>" id="hero"<% if (typeof season !== 'undefined' && season) { %> data-season="<%= season %>"<% } %>>
+            <div>
+                <p class="topo-place">Rio Branco · Acre</p>
+                <h1><%= heroContent.title %><br><em><%= heroContent.emphasis %></em></h1>
+                <p class="topo-lead"><%= heroContent.description %></p>
+                <div class="topo-actions">
+                    <a class="topo-cta" href="#endereco">Agende uma aula experimental ↗</a>
+                    <a class="topo-textlink" href="#estilos">Conheça os ritmos <span>↓</span></a>
+                </div>
+                <% if (heroContent.replay) { %><button class="season-replay" type="button"><span aria-hidden="true">✧</span> <%= heroContent.replay %></button><% } %>
+                <p class="topo-note">Há <strong class="contador" data-count="<%= schoolYears %>"><%= schoolYears %></strong> anos fazendo parte da dança em Rio Branco.</p>
+            </div>
+            <figure class="topo-photo">
+                <img src="<%= heroContent.image %>" alt="<%= heroContent.alt %>">
+                <figcaption><span><%= heroContent.caption %></span><span>J.F. Moura Fotografia</span></figcaption>
+            </figure>
+        </section>
+    </div>
+
+    <%- include('partials/rhythm-ribbon', { ritmos }) %>
+
+    <!-- ================= NÚMEROS ================= -->
+    <section class="numbers" aria-label="A escola em números">
+        <div class="wrap numbers-grid">
+            <div class="number"><strong><%= schoolYears %></strong><span>anos de escola</span></div>
+            <div class="number"><strong>342</strong><span>publicações no Instagram</span></div>
+            <div class="number"><strong>92</strong><span>vídeos no YouTube</span></div>
+            <div class="number"><strong>22</strong><span>coreografias na III Mostra</span></div>
+            <div class="number"><strong>20</strong><span>bailes do Fênix</span></div>
         </div>
-    </header>
+    </section>
 
-    <main>
-        <section class="hero" id="audicao">
-            <div class="hero-inner">
-              <div class="hero-copy">
-                <span class="pill">Audição de bolsistas</span>
-                <h1>Sistema para avaliar, acompanhar e promover talentos.</h1>
-                <p>Sistema interno para gerenciar o processo de audição e avaliação de bolsistas.</p>
-                <div class="hero-actions">
-                    <a href="/avaliacao" class="btn btn-primary">Acessar Salas</a>
-                    <a href="/admin/login" class="btn btn-ghost">Painel administrativo</a>
-                </div>
-              </div>
+    <!-- ================= A ESCOLA ================= -->
+    <section class="section reveal" id="escola">
+        <div class="wrap">
+            <header class="section-head">
+                <p class="kicker">A escola</p>
+                <h2>Como o Fênix <em class="script">funciona</em></h2>
+                <p class="section-lead">
+                    Escolha entre turmas regulares, cursos específicos e aulas particulares.
+                    Nas turmas regulares, cada ritmo ajuda a aprender o próximo.
+                </p>
+            </header>
 
-              <aside class="hero-card" aria-label="Resumo do sistema">
-                <div class="hero-stat">
-                    <span>Presença mínima</span>
-                    <strong>80%</strong>
-                </div>
-                <div class="hero-stat">
-                    <span>Nota final</span>
-                    <strong>7.0+</strong>
-                </div>
-                <div class="hero-stat">
-                    <span>Decisão</span>
-                    <strong>Maioria</strong>
-                </div>
-                <div class="hero-card-art">
-                    <img src="/images/fenix-app.png?v=2" alt="Fênix" width="64" height="64">
-                </div>
-              </aside>
-            </div>
-                        <a class="scroll-cue" href="#como-funciona" aria-label="Ver mais conteúdo">
-                                <span class="scroll-cue-icon" aria-hidden="true"></span>
-                        </a>
-        </section>
-
-        <section class="section" id="como-funciona">
-            <div class="section-head">
-                <h2>Como funciona</h2>
-                <p>Fluxo completo da audição.</p>
-            </div>
-
-            <div class="steps-grid">
-                <article class="step-card">
-                    <span class="step-num">1</span>
-                    <h3>PIN da sessão</h3>
-                    <p>A secretaria gera um PIN e libera a avaliação da turma aos professores.</p>
+            <div class="paths">
+                <article class="path">
+                    <span class="path-tag">Caminho 01</span>
+                    <h3>Turmas regulares</h3>
+                    <p>
+                        O aprendizado vai do iniciante ao avançado, no ritmo de cada turma.
+                    </p>
+                    <ul class="path-list">
+                        <li>Turmas de iniciantes começam com <strong>forró e bolero</strong></li>
+                        <li>Primeira aula <strong>experimental gratuita</strong></li>
+                        <li>Depois da experimental, quem quiser continuar pode se matricular com a equipe</li>
+                    </ul>
                 </article>
-                <article class="step-card">
-                    <span class="step-num">2</span>
-                    <h3>Login do professor</h3>
-                    <p>Cada avaliador entra com nome e senha e escolhe a turma da audição.</p>
+
+                <article class="path">
+                    <span class="path-tag">Caminho 02</span>
+                    <h3>Cursos específicos</h3>
+                    <p>Cada curso tem conteúdo próprio e datas de início e término.</p>
+                    <ul class="path-list">
+                        <li>Não exige experiência anterior em dança</li>
+                        <li>Converse com a equipe sobre o conteúdo e a possibilidade de fazer uma aula experimental</li>
+                    </ul>
                 </article>
-                <article class="step-card">
-                    <span class="step-num">3</span>
-                    <h3>Lançamento de notas</h3>
-                    <p>Notas de 1 a 10 por critério. É possível salvar e continuar depois.</p>
-                </article>
-                <article class="step-card">
-                    <span class="step-num">4</span>
-                    <h3>Resultado oficial</h3>
-                    <p>Médias ponderadas, maioria simples, status e evolução de patente.</p>
+
+                <article class="path">
+                    <span class="path-tag">Caminho 03</span>
+                    <h3>Aulas particulares</h3>
+                    <p>
+                        Quer aprender um ritmo que não aparece na grade? Consulte pelo WhatsApp
+                        a disponibilidade de professores e horários.
+                    </p>
+                    <ul class="path-list">
+                        <li><a href="<%= whatsappPrivateUrl %>" target="_blank" rel="noopener">Chamar no WhatsApp ↗</a></li>
+                    </ul>
                 </article>
             </div>
-        </section>
 
-        <section class="section" id="regras">
-            <div class="rules-panel">
-                <h2>Regras de aprovação</h2>
-                <ul class="rules-list">
-                    <li><strong>Presença</strong> mínima de 80% nas aulas</li>
-                    <li><strong>Nota final</strong> ≥ 7,0 (pesos 10% / 30% / 60%)</li>
-                    <li><strong>Maioria simples</strong> dos avaliadores a favor</li>
-                    <li>Nota e maioria precisam ser atendidas juntas</li>
-                </ul>
-            </div>
-            <div class="tri-grid">
-                <article class="info-card"><span class="info-num">01</span><h3>Presença</h3><p>Chamadas registradas antes da avaliação, sem assumir presença automática.</p></article>
-                <article class="info-card"><span class="info-num">02</span><h3>Avaliação</h3><p>Professores entram com PIN, registram notas inteiras e acompanham o painel ao vivo.</p></article>
-                <article class="info-card"><span class="info-num">03</span><h3>Resultado</h3><p>Fechamento oficial com histórico, PDF, Excel e promoção de patente.</p></article>
-            </div>
-        </section>
-
-        <section class="section" id="sistema">
-            <div class="cta-box">
-                <h2>Pronto para a audição?</h2>
-                <p>Acesse as salas com suas credenciais de professor ou entre no painel da secretaria.</p>
-                <div class="hero-actions">
-                    <a class="btn btn-primary" href="/avaliacao">Acessar Salas</a>
-                    <a class="btn btn-ghost" href="/admin/login">Painel administrativo</a>
+            <div class="manifesto">
+                <p class="kicker">Missão, visão e valores</p>
+                <div class="manifesto-grid">
+                    <div class="manifesto-item">
+                        <h4>Missão</h4>
+                        <p>Divulgar e fornecer a prática das diversas modalidades das danças de salão no Acre, valorizando o conhecimento técnico dessa modalidade das artes e gerando qualidade de vida aos praticantes.</p>
+                    </div>
+                    <div class="manifesto-item">
+                        <h4>Visão</h4>
+                        <p>Estar entre os principais grupos de dança de salão no estado do Acre e ser referência na organização, na metodologia e na prestação de serviço.</p>
+                    </div>
+                    <div class="manifesto-item">
+                        <h4>Valores</h4>
+                        <p>Comprometimento, responsabilidade, respeito à diversidade de pensamento, confiança mútua e melhorias contínuas.</p>
+                    </div>
                 </div>
             </div>
-        </section>
-    </main>
-    <footer class="landing-footer">
-        <div class="footer-inner">
-            <div class="footer-brand">
-                <img src="/images/fenix-app.png?v=2" alt="Fênix" width="40" height="40">
-                <div>
-                    <strong>Centro de Danças Fênix</strong>
-                    <span>Sistema de Avaliação · Audição de Bolsistas</span>
+        </div>
+    </section>
+
+    <!-- ================= ESTILOS ================= -->
+    <section class="section reveal" id="estilos">
+        <div class="wrap">
+            <header class="section-head">
+                <p class="kicker">A escola</p>
+                <h2>Doze ritmos <em class="script">no jeito acreano</em></h2>
+                <p class="section-lead">
+                    Conheça os doze ritmos da escola e o Lady Style, modalidade dedicada ao público feminino.
+                </p>
+            </header>
+
+            <div class="styles-grid">
+                <% for (const [index, ritmo] of ritmos.entries()) { %>
+                    <article class="style-card">
+                        <% if (!ritmo.opcional) { %><span class="style-num"><%= String(index + 1).padStart(2, '0') %></span><% } %>
+                        <h3><%= ritmo.nome %></h3>
+                        <p><%= ritmo.desc %></p>
+                        <a class="topo-textlink" href="<%= ritmo.fonte.url %>">Fonte · <%= ritmo.fonte.nome %> <span aria-hidden="true">↗</span></a>
+                    </article>
+                <% } %>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= PALCO ================= -->
+    <section class="section section-stage reveal" id="palco" data-tema-secao="palco">
+        <div class="wrap">
+            <header class="section-head">
+                <p class="kicker">Mostras e bailes</p>
+                <h2>Vida de <em class="script">palco</em></h2>
+                <p class="section-lead">
+                    Todo ano o Fênix leva mais de vinte coreografias ao palco. Escolha a
+                    mostra e veja as coreografias na ordem em que foram apresentadas.
+                </p>
+            </header>
+
+            <div class="carousel-sets" role="tablist" aria-label="Escolher a apresentação">
+                <button type="button" role="tab" class="is-active" aria-selected="true" data-set="iv">IV Mostra <span>2024</span></button>
+                <button type="button" role="tab" aria-selected="false" data-set="iii">III Mostra <span>2023</span></button>
+            </div>
+
+            <div class="carousel" id="carousel" aria-roledescription="carrossel" aria-label="Coreografias das mostras de dancas do Centro de Dancas Fenix">
+                <div class="carousel-viewport">
+                    <div class="carousel-track" id="carouselTrack">
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="01">
+                            <img src="/assets/mostra4/01-bachata.jpg" alt="Casal de Bachata no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">01</span>
+                                <span class="slide-title">Bachata</span>
+                                <span class="slide-sub">01ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="02">
+                            <img src="/assets/mostra4/02-idosos-conviva.jpg" alt="Casal de Idosos Conviva no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">02</span>
+                                <span class="slide-title">Idosos Conviva</span>
+                                <span class="slide-sub">02ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="03">
+                            <img src="/assets/mostra4/03-tango.jpg" alt="Casal de Tango no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">03</span>
+                                <span class="slide-title">Tango</span>
+                                <span class="slide-sub">03ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="04">
+                            <img src="/assets/mostra4/04-kizomba.jpg" alt="Casal de Kizomba no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">04</span>
+                                <span class="slide-title">Kizomba</span>
+                                <span class="slide-sub">04ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="05">
+                            <img src="/assets/mostra4/05-forro.jpg" alt="Casal de Forró no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">05</span>
+                                <span class="slide-title">Forró</span>
+                                <span class="slide-sub">05ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="06">
+                            <img src="/assets/mostra4/06-zouk.jpg" alt="Casal de Zouk no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">06</span>
+                                <span class="slide-title">Zouk</span>
+                                <span class="slide-sub">06ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="07">
+                            <img src="/assets/mostra4/07-soltinho.jpg" alt="Casal de Soltinho no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">07</span>
+                                <span class="slide-title">Soltinho</span>
+                                <span class="slide-sub">07ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="08">
+                            <img src="/assets/mostra4/08-bolero.jpg" alt="Casal de Bolero no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">08</span>
+                                <span class="slide-title">Bolero</span>
+                                <span class="slide-sub">08ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="09">
+                            <img src="/assets/mostra4/09-samba.jpg" alt="Casal de Samba no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">09</span>
+                                <span class="slide-title">Samba</span>
+                                <span class="slide-sub">09ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="10">
+                            <img src="/assets/mostra4/10-zouk-lady-style.jpg" alt="Casal de Zouk Lady Style no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">10</span>
+                                <span class="slide-title">Zouk Lady Style</span>
+                                <span class="slide-sub">10ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="11">
+                            <img src="/assets/mostra4/11-salsa.jpg" alt="Casal de Salsa no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">11</span>
+                                <span class="slide-title">Salsa</span>
+                                <span class="slide-sub">11ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="12">
+                            <img src="/assets/mostra4/12-bolero.jpg" alt="Casal de Bolero no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">12</span>
+                                <span class="slide-title">Bolero</span>
+                                <span class="slide-sub">12ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="13">
+                            <img src="/assets/mostra4/13-soltinho.jpg" alt="Casal de Soltinho no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">13</span>
+                                <span class="slide-title">Soltinho</span>
+                                <span class="slide-sub">13ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="14">
+                            <img src="/assets/mostra4/14-bachata-e-tango.jpg" alt="Casal de Bachata e Tango no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">14</span>
+                                <span class="slide-title">Bachata e Tango</span>
+                                <span class="slide-sub">14ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="15">
+                            <img src="/assets/mostra4/15-forro.jpg" alt="Casal de Forró no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">15</span>
+                                <span class="slide-title">Forró</span>
+                                <span class="slide-sub">15ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="16">
+                            <img src="/assets/mostra4/16-kizomba.jpg" alt="Casal de Kizomba no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">16</span>
+                                <span class="slide-title">Kizomba</span>
+                                <span class="slide-sub">16ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="17">
+                            <img src="/assets/mostra4/17-bachata.jpg" alt="Casal de Bachata no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">17</span>
+                                <span class="slide-title">Bachata</span>
+                                <span class="slide-sub">17ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="18">
+                            <img src="/assets/mostra4/18-samba.jpg" alt="Casal de Samba no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">18</span>
+                                <span class="slide-title">Samba</span>
+                                <span class="slide-sub">18ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="19">
+                            <img src="/assets/mostra4/19-bachata-lady-style.jpg" alt="Casal de Bachata Lady Style no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">19</span>
+                                <span class="slide-title">Bachata Lady Style</span>
+                                <span class="slide-sub">19ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="20">
+                            <img src="/assets/mostra4/20-bolero.jpg" alt="Casal de Bolero no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">20</span>
+                                <span class="slide-title">Bolero</span>
+                                <span class="slide-sub">20ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="21">
+                            <img src="/assets/mostra4/21-tango.jpg" alt="Casal de Tango no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">21</span>
+                                <span class="slide-title">Tango</span>
+                                <span class="slide-sub">21ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="22">
+                            <img src="/assets/mostra4/22-bachata.jpg" alt="Casal de Bachata no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">22</span>
+                                <span class="slide-title">Bachata</span>
+                                <span class="slide-sub">22ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="23">
+                            <img src="/assets/mostra4/23-zouk.jpg" alt="Casal de Zouk no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">23</span>
+                                <span class="slide-title">Zouk</span>
+                                <span class="slide-sub">23ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="24">
+                            <img src="/assets/mostra4/24-danca-do-ventre-e-kizomba.jpg" alt="Casal de Dança do Ventre e Kizomba no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">24</span>
+                                <span class="slide-title">Dança do Ventre e Kizomba</span>
+                                <span class="slide-sub">24ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="25">
+                            <img src="/assets/mostra4/25-calypso.jpg" alt="Casal de Calypso no palco da IV Mostra de Danças do Centro de Danças Fênix." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">25</span>
+                                <span class="slide-title">Calypso</span>
+                                <span class="slide-sub">25ª coreografia · IV Mostra de Danças</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iv" data-event="IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim" data-num="26">
+                            <img src="/assets/mostra4/26-foto-final.jpg" alt="Elenco completo da IV Mostra de Danças Fênix no palco, com o público na plateia." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">26</span>
+                                <span class="slide-title">Foto final — todo o elenco</span>
+                                <span class="slide-sub">IV Mostra de Danças · encerramento</span>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="08">
+                            <img src="/assets/mostra3/08-samba-boemia.jpg" alt="Grupo de dançarinos em palco escuro durante a coreografia de Samba Boêmia." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">08</span>
+                                <span class="slide-title">Samba — Boêmia</span>
+                                <span class="slide-sub">8ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=EXRDXavFC60" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="09">
+                            <img src="/assets/mostra3/09-bachata-clavaito.jpg" alt="Par dançando bachata com um braço erguido no palco da III Mostra." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">09</span>
+                                <span class="slide-title">Bachata — Clavaito</span>
+                                <span class="slide-sub">9ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=wdawmotiuhw" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="10">
+                            <img src="/assets/mostra3/10-samba-convite-gafieira.jpg" alt="Três casais em palco durante a coreografia de Samba Convite a Gafieira." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">10</span>
+                                <span class="slide-title">Samba — Convite a Gafieira</span>
+                                <span class="slide-sub">10ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=Drkx3aNM5jc" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="11">
+                            <img src="/assets/mostra3/11-kizomba-bachata-ayudame.jpg" alt="Grupo de dançarinos em frente ao palco escuro durante a coreografia Ayúdame." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">11</span>
+                                <span class="slide-title">Kizomba e Bachata — Ayúdame</span>
+                                <span class="slide-sub">11ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=swa8Am013DI" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="12">
+                            <img src="/assets/mostra3/12-zouk-lonely.jpg" alt="Par em zouk, visto de costas, com a luz do palco ao fundo." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">12</span>
+                                <span class="slide-title">Zouk — Lonely</span>
+                                <span class="slide-sub">12ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=CZ5QBYsDfQc" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="13">
+                            <img src="/assets/mostra3/13-forro-seringais-acreanos.jpg" alt="Nove casais em forró, com figurinos dourados, no palco da III Mostra de Danças." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">13</span>
+                                <span class="slide-title">Forró — A Dança nos Seringais Acreanos</span>
+                                <span class="slide-sub">13ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=-WIR6OMId5s" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="14">
+                            <img src="/assets/mostra3/14-zouk-incodicional.jpg" alt="Casal em zouk estendendo os braços no palco da III Mostra." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">14</span>
+                                <span class="slide-title">Zouk — Incondicional</span>
+                                <span class="slide-sub">14ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=fK2OnqUwUtA" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="15">
+                            <img src="/assets/mostra3/15-bolero-partidas-e-desejos.jpg" alt="Casal em bolero, com a parceira erguida no palco da III Mostra." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">15</span>
+                                <span class="slide-title">Bolero — Partidas e Desejos</span>
+                                <span class="slide-sub">15ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=-dVyTou32Tk" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="16">
+                            <img src="/assets/mostra3/16-samba-divertidissima.jpg" alt="Três dançarinos em samba no palco da III Mostra de Danças." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">16</span>
+                                <span class="slide-title">Samba — Divertidíssima</span>
+                                <span class="slide-sub">16ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=HogUnln5V5A" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="17">
+                            <img src="/assets/mostra3/17-salsa-bachata-ladys-latinas.jpg" alt="Grupo de dançarinas com figurino escuro e vermelho no palco da III Mostra." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">17</span>
+                                <span class="slide-title">Salsa e Bachata Lady Style — Lady's Latinas</span>
+                                <span class="slide-sub">17ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=JadIgkWfoGs" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="18">
+                            <img src="/assets/mostra3/18-zouk-el-mismo-aire.jpg" alt="Grupo em zouk com figurinos coloridos no palco da III Mostra de Danças." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">18</span>
+                                <span class="slide-title">Zouk — El Mismo Aire</span>
+                                <span class="slide-sub">18ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=FwAC2f20njA" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="20">
+                            <img src="/assets/mostra3/20-bolero-inalcansavel.jpg" alt="Par em bolero sob o holofote, com a parceira de vestido branco." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">20</span>
+                                <span class="slide-title">Bolero — Inalcançável</span>
+                                <span class="slide-sub">20ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=Vd7M2i30gxg" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="21">
+                            <img src="/assets/mostra3/21-zouk-terminos.jpg" alt="Casal em zouk com os braços erguidos sob a luz violeta do palco." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">21</span>
+                                <span class="slide-title">Zouk — Términos</span>
+                                <span class="slide-sub">21ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=MM1mENEJqAA" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                        <figure class="slide" data-set="iii" data-event="III Mostra de Danças · 22 coreografias · Teatro da Livraria Paim, Rio Branco — 30 de setembro de 2023" data-num="22">
+                            <img src="/assets/mostra3/22-valsa-calypso.jpg" alt="Grupo dançando valsa e calypso com figurinos coloridos no palco da III Mostra." loading="lazy">
+                            <figcaption>
+                                <span class="slide-num">22</span>
+                                <span class="slide-title">Valsa e Calypso — Dançando Calypso</span>
+                                <span class="slide-sub">22ª coreografia · III Mostra de Danças</span>
+                                <a class="shot-link" href="https://www.youtube.com/watch?v=-0foeAFMaCY" target="_blank" rel="noopener">Assistir no YouTube ↗</a>
+                            </figcaption>
+                        </figure>
+
+                    </div>
+                    <button class="carousel-btn carousel-rotation" type="button" aria-label="Reproduzir automaticamente" title="Reproduzir automaticamente">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+                    </button>
+                    <button class="carousel-btn carousel-prev" type="button" id="carouselPrev" aria-label="Coreografia anterior">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>
+                    <button class="carousel-btn carousel-next" type="button" id="carouselNext" aria-label="Próxima coreografia">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>
+                </div>
+
+                <p class="carousel-meta">
+                    IV Mostra de Danças Fênix · 25 coreografias · 18 e 19 de outubro de 2024 · Auditório da Livraria Paim
+                </p>
+            </div>
+
+            <div class="archive">
+                <p class="kicker">Arquivo</p>
+                <h3 class="archive-title">As primeiras mostras</h3>
+                <div class="archive-grid">
+                    <figure class="archive-item archive-poster">
+                        <a href="/assets/arquivo/i-mostra-cartaz.jpg" aria-label="Abrir cartaz inteiro da I Mostra de Danças"><img src="/assets/arquivo/i-mostra-cartaz.jpg" alt="Cartaz da I Mostra de Danças do Centro de Danças Fênix, com cortina carmim e a silhueta de um casal dançando." loading="lazy"></a>
+                        <figcaption>
+                            <strong>I Mostra de Danças</strong>
+                            <span>18 e 19 de outubro de 2019 · Auditório da Livraria Paim</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="archive-item">
+                        <a href="/assets/arquivo/i-mostra-elenco.jpg" aria-label="Abrir foto do elenco da I Mostra"><img src="/assets/arquivo/i-mostra-elenco.jpg" alt="Elenco da I Mostra de Danças Fênix unido no palco." loading="lazy"></a>
+                        <figcaption>
+                            <strong>I Mostra — o elenco</strong>
+                            <span>A primeira geração em cena</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="archive-item">
+                        <a href="/assets/arquivo/i-mostra-palco.jpg" aria-label="Abrir foto do palco da I Mostra"><img src="/assets/arquivo/i-mostra-palco.jpg" alt="Grupo de dançarinas com figurino dourado diante de uma cortina azul na I Mostra." loading="lazy"></a>
+                        <figcaption>
+                            <strong>I Mostra — no palco</strong>
+                            <span>Figurino dourado e cortina de luz</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="archive-item">
+                        <a href="/assets/arquivo/ii-mostra-elenco.jpg" aria-label="Abrir foto do elenco da II Mostra"><img src="/assets/arquivo/ii-mostra-elenco.jpg" alt="Elenco da II Mostra de Danças Fênix sobre o piso de madeira do palco." loading="lazy"></a>
+                        <figcaption>
+                            <strong>II Mostra de Danças</strong>
+                            <span>30 de julho de 2022 · Teatro Universitário da UFAC</span>
+                        </figcaption>
+                    </figure>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <div class="footer-contacts">
-                <h3>Contato e localização</h3>
-                <ul>
-                    <li>
-                        <span class="label">Instagram</span>
-                        <a href="https://instagram.com/centrodedancasfenix" target="_blank" rel="noopener">@centrodedancasfenix</a>
-                    </li>
-                    <li>
-                        <span class="label">Endereço</span>
-                        <span>Rua Rio Grande do Sul, 182 — Centro<br>Prédio da Livraria Pain, 2º piso<br>Rio Branco — AC</span>
-                    </li>
-                </ul>
+    <!-- ================= VIDA DE CENTRO ================= -->
+    <section class="section section-stage reveal" id="centro">
+        <span id="historia"></span>
+        <div class="wrap">
+            <header class="section-head">
+                <p class="kicker">Linha do tempo</p>
+                <h2>Vida de <em class="script">centro</em></h2>
+                <p class="section-lead">
+                    A Fênix nasceu com o propósito de aprender, ensinar e difundir a dança de salão,
+                    respeitando as origens e a base de cada ritmo. Há <%= schoolYears %> anos, a escola faz
+                    parte da vida cultural de Rio Branco com aulas, bailes e apresentações.
+                </p>
+            </header>
+
+            <a class="text-link" href="/nossa-historia/">Conheça nossa história <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="/equipe/">Conheça nossa equipe <span aria-hidden="true">→</span></a>
+        </div>
+    </section>
+
+    <!-- ================= REDES ================= -->
+    <section class="section reveal" id="redes">
+        <div class="wrap">
+            <header class="section-head">
+                <p class="kicker">Acompanhe</p>
+                <h2>Onde o Fênix <em class="script">dança</em></h2>
+                <p class="section-lead">
+                    Mostras, bastidores e o dia a dia da escola. A cena do Fênix acontece
+                    primeiro nas redes.
+                </p>
+            </header>
+
+            <div class="socials">
+                <a class="social" data-network="instagram" href="https://www.instagram.com/centrodedancasfenix/" target="_blank" rel="noopener">
+                    <span class="fenix-social-card-heading">
+                        <span class="fenix-social-icon"><svg aria-hidden="true"><use href="/fenix-symbols.svg#instagram"></use></svg></span>
+                        <span class="social-tag">Instagram</span>
+                    </span>
+                    <span class="social-handle">@centrodedancasfenix</span>
+                    <span class="social-numbers"><strong>10 mil</strong> seguidores · <strong>342</strong> publicações</span>
+                    <span class="social-go" aria-hidden="true">↗</span>
+                </a>
+                <a class="social" data-network="facebook" href="https://www.facebook.com/centrodedancasfenixoficial/" target="_blank" rel="noopener">
+                    <span class="fenix-social-card-heading">
+                        <span class="fenix-social-icon"><svg aria-hidden="true"><use href="/fenix-symbols.svg#facebook"></use></svg></span>
+                        <span class="social-tag">Facebook</span>
+                    </span>
+                    <span class="social-handle">/centrodedancasfenixoficial</span>
+                    <span class="social-numbers">Agenda de bailes, mostras e inscrições</span>
+                    <span class="social-go" aria-hidden="true">↗</span>
+                </a>
+                <a class="social" data-network="youtube" href="https://www.youtube.com/c/centrodedancasfenix" target="_blank" rel="noopener">
+                    <span class="fenix-social-card-heading">
+                        <span class="fenix-social-icon"><svg aria-hidden="true"><use href="/fenix-symbols.svg#youtube"></use></svg></span>
+                        <span class="social-tag">YouTube</span>
+                    </span>
+                    <span class="social-handle">@CentrodeDançasFênix</span>
+                    <span class="social-numbers"><strong>4,17 mil</strong> inscritos · <strong>92</strong> vídeos</span>
+                    <span class="social-go" aria-hidden="true">↗</span>
+                </a>
             </div>
+        </div>
+    </section>
 
-            <nav class="footer-links" aria-label="Links da landing">
-                <a href="#como-funciona">Como funciona</a>
-                <a href="#regras">Regras</a>
-                <a href="/em-breve">Em breve</a>
-                <a href="/avaliacao">Acessar Salas</a>
-            </nav>
+    <!-- ================= ENDEREÇO ================= -->
+    <section class="section section-address reveal" id="endereco" data-tema-secao="contato">
+        <span id="contato"></span>
+        <div class="wrap address-grid">
+            <div class="address-copy">
+                <p class="kicker">Onde fica</p>
+                <h2>Centro de Danças <em class="script">Fênix</em></h2>
+                <address>
+                    Rua Rio Grande do Sul, 182 — Centro<br>
+                    Prédio da Livraria Paim, 2º piso<br>
+                    Rio Branco — AC
+                </address>
+                <p class="address-contact">
+                    <a href="<%= whatsappUrl %>" target="_blank" rel="noopener">WhatsApp (68) 99955-2575 ↗</a>
+                    <span>Agende sua aula experimental</span>
+                </p>
+                <div class="address-actions">
+                    <a class="btn btn-primary" href="/avaliacao">Acessar as salas</a>
+                    <a class="btn btn-ghost" href="https://www.instagram.com/centrodedancasfenix/" target="_blank" rel="noopener">Falar no Instagram</a>
+                </div>
+            </div>
+            <div class="address-seal" aria-hidden="true">
+                <img src="/assets/marca/fenix-app.png" alt="" width="220" height="220">
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="landing-footer">
+    <div class="wrap footer-grid">
+        <div class="footer-brand">
+            <img src="/assets/marca/fenix-app.png?v=2" alt="" width="44" height="44">
+            <div>
+                <strong>Centro de Danças Fênix</strong>
+                <span>Dança de Salão · Rio Branco — AC</span>
+            </div>
         </div>
 
-        <div class="footer-bottom">
-            <span>&copy; <span id="year"></span> Centro de Danças Fênix · Rio Branco — AC</span>
+        <nav class="footer-links" aria-label="Links do rodapé">
+            <a href="#escola">A escola</a>
+            <a href="#estilos">Estilos</a>
+            <a href="#palco">Palco</a>
+            <a href="#redes">Redes</a>
+        </nav>
+
+        <div class="footer-social">
+            <span class="footer-label">Acompanhe</span>
+            <%- include('partials/social-links') %>
         </div>
-    </footer>
-    <script>
-        document.getElementById('year').textContent = new Date().getFullYear();
-        const toggle = document.getElementById('menuToggle');
-        const links = document.getElementById('navLinks');
-        if (toggle && links) {
-            toggle.addEventListener('click', () => {
-                const open = links.classList.toggle('open');
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
-                toggle.textContent = open ? '✕' : '☰';
+
+        <div class="footer-system">
+            <span class="footer-label">Sistema de avaliação</span>
+            <a href="/avaliacao">Acessar as salas</a>
+            <a href="/admin/login">Painel administrativo</a>
+        </div>
+    </div>
+
+    <div class="wrap footer-bottom">
+        <span>© <span id="year"></span> Centro de Danças Fênix · Rua Rio Grande do Sul, 182 — Rio Branco, AC</span>
+    </div>
+    <%- include('partials/site-footer-tools') %>
+</footer>
+
+<script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const toggle = document.getElementById('menuToggle');
+    const links = document.getElementById('topoMenu');
+    if (toggle && links) {
+        const aplicarMenu = (aberto) => {
+            links.classList.toggle('open', aberto);
+            toggle.classList.toggle('is-open', aberto);
+            toggle.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+            toggle.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
+            document.body.classList.toggle('menu-aberto', aberto);
+        };
+
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            aplicarMenu(!links.classList.contains('open'));
+        });
+
+        links.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => aplicarMenu(false)));
+
+        // Clicar fora do menu fecha.
+        document.addEventListener('click', (e) => {
+            if (!links.classList.contains('open')) return;
+            if (links.contains(e.target) || toggle.contains(e.target)) return;
+            aplicarMenu(false);
+        });
+
+        // Esc fecha.
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && links.classList.contains('open')) aplicarMenu(false);
+        });
+
+        // Ao voltar para desktop, o menu mobile some.
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 820 && links.classList.contains('open')) aplicarMenu(false);
+        });
+    }
+
+    // ---------------------------------------------------------------- carrossel
+    const carousel = document.getElementById('carousel');
+    if (carousel) {
+        const controleRotacao = carousel.querySelector('.carousel-rotation');
+        const iconeRotacao = controleRotacao.querySelector('path');
+        const track = document.getElementById('carouselTrack');
+        const todasSlides = Array.from(track.querySelectorAll('.slide'));
+        const prevBtn = document.getElementById('carouselPrev');
+        const nextBtn = document.getElementById('carouselNext');
+        const metaLine = document.querySelector('.carousel-meta');
+        const botoesSet = Array.from(document.querySelectorAll('.carousel-sets [data-set]'));
+        const INTERVALO = 4500;
+
+        let setAtivo = botoesSet.length ? botoesSet[0].dataset.set : 'iv';
+        let slides = [];
+        let index = 0;
+        let timer = null;
+        let rotacaoAtiva = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function trocarApresentacao(set) {
+            setAtivo = set;
+            slides = todasSlides.filter((s) => s.dataset.set === set);
+            todasSlides.forEach((s) => s.classList.toggle('is-off', s.dataset.set !== set));
+            botoesSet.forEach((b) => {
+                const ativo = b.dataset.set === set;
+                b.classList.toggle('is-active', ativo);
+                b.setAttribute('aria-selected', ativo ? 'true' : 'false');
             });
-            links.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
-                links.classList.remove('open');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.setAttribute('aria-label', 'Abrir menu');
-                toggle.textContent = '☰';
-            }));
+            irPara(0);
         }
-    </script>
+
+        function irPara(i) {
+            if (!slides.length) return;
+            index = (i + slides.length) % slides.length;
+            track.style.transform = 'translateX(' + (-index * 100) + '%)';
+            slides.forEach((s, n) => s.classList.toggle('is-active', n === index));
+            // A linha de baixo troca junto com a apresentacao do slide.
+            const evento = slides[index].dataset.event;
+            if (evento && metaLine) metaLine.textContent = evento;
+        }
+
+        function avancar() {
+            const foco = document.activeElement;
+            if (carousel.contains(foco) && foco.matches(':focus-visible:not(.carousel-rotation)')) {
+                const { top, bottom } = foco.getBoundingClientRect();
+                if (bottom > 0 && top < window.innerHeight) return;
+            }
+            irPara(index + 1);
+        }
+
+        function iniciar() {
+            if (!rotacaoAtiva || slides.length < 2 || timer) return;
+            timer = setInterval(avancar, INTERVALO);
+        }
+
+        function parar() {
+            if (!timer) return;
+            clearInterval(timer);
+            timer = null;
+        }
+
+        function reiniciar() {
+            parar();
+            iniciar();
+        }
+
+        botoesSet.forEach((b) => b.addEventListener('click', () => {
+            if (b.dataset.set === setAtivo) return;
+            trocarApresentacao(b.dataset.set);
+            reiniciar();
+        }));
+
+        prevBtn.addEventListener('click', () => { irPara(index - 1); reiniciar(); });
+        nextBtn.addEventListener('click', () => { irPara(index + 1); reiniciar(); });
+
+        function atualizarControleRotacao() {
+            const acao = rotacaoAtiva ? 'Pausar reprodução' : 'Reproduzir automaticamente';
+            controleRotacao.setAttribute('aria-label', acao);
+            controleRotacao.title = acao;
+            iconeRotacao.setAttribute('d', rotacaoAtiva ? 'M7 5h3v14H7z M14 5h3v14h-3z' : 'M8 5v14l11-7z');
+        }
+
+        controleRotacao.addEventListener('click', () => {
+            rotacaoAtiva = !rotacaoAtiva;
+            atualizarControleRotacao();
+            reiniciar();
+        });
+
+        // Teclado: setas quando o carrossel estiver focado.
+        carousel.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') { irPara(index - 1); reiniciar(); }
+            if (e.key === 'ArrowRight') { irPara(index + 1); reiniciar(); }
+        });
+
+        trocarApresentacao(setAtivo);
+        atualizarControleRotacao();
+        iniciar();
+    }
+</script>
+  <script src="/efeitos.js?v=2"></script>
+  <script>
+    // Liga os efeitos de rolagem.
+    if (window.FenixEfeitos) {
+      window.FenixEfeitos.init({
+        reveal: '.reveal',
+        temas: '[data-tema-secao]',
+        progresso: '[data-progresso]'
+      });
+    }
+  </script>
+
 </body>
 </html>
+
