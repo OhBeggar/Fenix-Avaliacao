@@ -1,9 +1,17 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const windowsRuntime = path.join(__dirname, '.runtime', 'node-v24.20.0-win-x64', 'node.exe');
+const interpreter = process.platform === 'win32' && fs.existsSync(windowsRuntime)
+  ? windowsRuntime
+  : process.execPath;
+
 module.exports = {
   apps: [{
     name: 'avali',
     script: 'app.js',
     cwd: __dirname,
-    interpreter: require('path').join(__dirname, '.runtime', 'node-v24.20.0-win-x64', 'node.exe'),
+    interpreter,
     instances: 1,
     exec_mode: 'fork',
     autorestart: true,

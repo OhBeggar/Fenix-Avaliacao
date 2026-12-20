@@ -164,6 +164,24 @@ e o serviço do Cloudflare Tunnel publica o site. `reiniciar-avali.bat` é
 o atalho de manutenção. O Express serve as páginas a partir de `templates/`
 e `static/`.
 
+### Ubuntu com PM2
+
+No Ubuntu, `ecosystem.config.js` usa o Node que iniciou o PM2. Instale o Node.js
+24 e o PM2 para esse mesmo usuário. Na pasta do projeto, instale e compile:
+
+```bash
+npm ci --include=dev
+npm run build
+pm2 start ecosystem.config.js
+```
+
+Para restaurar o processo após reinicializações, execute `pm2 startup` e rode
+o comando `sudo` que ele imprimir. Depois salve a lista de processos:
+
+```bash
+pm2 save
+```
+
 ## Autenticação e recuperação de senha
 
 ### Professores
